@@ -2,6 +2,7 @@
 FastAPI application entry point.
 
 Run it with:  uvicorn airsky.main:app --reload   (from the backend/ folder)
+or simply `make dev` from the repo root.
 """
 
 from __future__ import annotations
@@ -10,13 +11,18 @@ import logging
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from airsky import __version__
-from airsky.config import PACKAGE_DIR, get_settings
+from airsky.api.routes import router
+from airsky.config import PACKAGE_DIR, REPO_ROOT, get_settings
+from airsky.engine import Engine
 
 logging.basicConfig(
     level=logging.INFO,
@@ -27,16 +33,28 @@ log = logging.getLogger("airsky")
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     log.info("AIRSKY %s starting in %s mode", __version__, settings.mode.upper())
-    yield
-    log.info("AIRSKY stopped")
+    engine = Engine(settings)
+    app.state.engine = engine
+    await engine.start()
+    try:
+        yield
+    finally:
+        await engine.stop()
+        log.info("AIRSKY stopped")
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="AIRSKY API", version=__version__, lifespan=lifespan)
+    app = FastAPI(
+        title="AIRSKY API",
+        version=__version__,
+        description="Sky-and-sea domain awareness from free public ADS-B and AIS data.",
+        lifespan=lifespan,
+    )
+    app.add_middleware(GZipMiddleware, minimum_size=2000)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -65,6 +83,18 @@ def create_app() -> FastAPI:
     def land() -> FileResponse:
         """Natural Earth land polygons for the region (offline basemap fallback)."""
         return FileResponse(PACKAGE_DIR / "static_data" / "land.geojson", media_type="application/geo+json")
+
+    app.include_router(router)
+
+    # In production (Docker) the built frontend is served from the same origin.
+    dist = Path(REPO_ROOT / "frontend" / "dist")
+    if dist.exists():
+        app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+        @app.get("/{path:path}", include_in_schema=False)
+        def spa(path: str) -> FileResponse:
+            f = dist / path
+            return FileResponse(f if path and f.is_file() else dist / "index.html")
 
     return app
 

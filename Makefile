@@ -13,11 +13,11 @@ setup:  ## Install backend (Python venv) and frontend (npm) dependencies
 	  || (cd backend && python3 -m venv .venv && .venv/bin/pip install -e ".[dev]")
 	cd frontend && npm install
 
-dev:  ## Run backend + frontend together (http://localhost:5173)
-	./scripts/dev.sh
+dev:  ## Run backend + frontend together (http://localhost:5173). Optional: make dev MODE=replay
+	$(if $(MODE),AIRSKY_MODE=$(MODE)) ./scripts/dev.sh
 
-backend:  ## Run only the backend API on :8000
-	cd backend && .venv/bin/uvicorn airsky.main:app --reload --port 8000 --reload-dir airsky
+backend:  ## Run only the backend API on :8000 (optional MODE=replay|mock|live)
+	cd backend && $(if $(MODE),AIRSKY_MODE=$(MODE)) .venv/bin/uvicorn airsky.main:app --reload --port 8000 --reload-dir airsky
 
 frontend:  ## Run only the frontend dev server on :5173
 	cd frontend && npm run dev

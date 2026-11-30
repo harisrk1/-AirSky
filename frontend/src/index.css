@@ -141,3 +141,22 @@ input[type='range'].timeline::-moz-range-thumb {
   .no-print { display: none !important; }
   .print-page { box-shadow: none !important; border: none !important; }
 }
+
+/* Legend swatches for "no data" (matches the hatched map cells) */
+.hatch {
+  background-image: repeating-linear-gradient(135deg, rgb(148 163 184 / 0.55) 0 2px, transparent 2px 6px);
+}
+.hatch-faint {
+  background-image: repeating-linear-gradient(135deg, rgb(100 116 139 / 0.3) 0 2px, transparent 2px 6px);
+}
+
+/* deck.gl hover tooltip */
+.deck-tooltip {
+  background: rgb(8 16 28 / 0.95) !important;
+  border: 1px solid #1b2d4d;
+  border-radius: 6px;
+  padding: 6px 8px !important;
+  color: #cbd5e1 !important;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
+  max-width: 280px;
+}

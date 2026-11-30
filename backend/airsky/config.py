@@ -165,8 +165,12 @@ class Settings(BaseSettings):
     jam_level_low: float = 0.02
     jam_level_medium: float = 0.10
     jam_level_high: float = 0.30
-    # A jamming incident closes after this many consecutive windows below medium.
-    jam_close_after_windows: int = 2
+    # The MAP shows every cell, but an INCIDENT (alert) needs stronger evidence:
+    # at least this many degraded aircraft in the area, so one odd transponder
+    # cannot raise an alarm on its own.
+    jam_incident_min_degraded: int = 3
+    # A jamming incident closes after this many consecutive windows without it.
+    jam_close_after_windows: int = 3
 
     # ------------------------------------------------------------------ #
     # 6.2 Spoofing (aircraft)
