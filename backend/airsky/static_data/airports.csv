@@ -1,0 +1,287 @@
+ident,iata,name,type,lat,lon,country,municipality
+HCMF,BSA,Bender Qassim International Airport,large_airport,11.27524,49.13923,SO,Bosaso
+IN-0276,NMI,Navi Mumbai International Airport,large_airport,18.9846,73.06525,IN,Navi Mumbai
+IN-0392,DXN,Noida International Airport,large_airport,28.17987,77.61184,IN,Gautam Buddha Nagar
+OAHR,HEA,Herat - Khwaja Abdullah Ansari International Airport,large_airport,34.21,62.2283,AF,Guzara
+OAKB,KBL,Kabul International Airport,large_airport,34.5659,69.2123,AF,Kabul
+OAKN,KDH,Ahmad Shah Baba International Airport,large_airport,31.50577,65.84796,AF,Kandahar
+OAMS,MZR,Mazar-i-Sharif International Airport,large_airport,36.70412,67.21046,AF,Mazar-i-Sharif
+OBBI,BAH,Bahrain International Airport,large_airport,26.2673,50.63764,BH,Manama
+OEAH,HOF,Al-Ahsa International Airport,large_airport,25.2853,49.4852,SA,Hofuf
+OEDF,DMM,King Fahd International Airport,large_airport,26.4691,49.79821,SA,Ad Dammam
+OEDR,DHA,King Abdulaziz Air Base,large_airport,26.2654,50.152,SA,Dhahran
+OEPA,AQI,Qaisumah–Hafar Al-Batin International Airport,large_airport,28.33573,46.12711,SA,Qaisumah
+OERK,RUH,King Khalid International Airport,large_airport,24.9576,46.6988,SA,Riyadh
+OIAA,ABD,Abadan Ayatollah Jami International Airport,large_airport,30.36789,48.23007,IR,Abadan
+OIAW,AWZ,Qasem Soleimani International Airport,large_airport,31.3364,48.76379,IR,Ahvaz
+OIBK,KIH,Kish International Airport,large_airport,26.52543,53.98046,IR,Kish Island
+OIFM,IFN,Isfahan Shahid Beheshti International Airport,large_airport,32.75514,51.88388,IR,Isfahan
+OIIE,IKA,Imam Khomeini International Airport,large_airport,35.4161,51.1522,IR,Tehran
+OIII,THR,Mehrabad International Airport,large_airport,35.68917,51.31439,IR,Tehran
+OIIP,PYK,Payam International Airport,large_airport,35.7761,50.8267,IR,Karaj
+OIKB,BND,Bandar Abbas International Airport,large_airport,27.2183,56.3778,IR,Bandar Abbas
+OIKK,KER,Ayatollah Hashemi Rafsanjani International Airport,large_airport,30.27128,56.94969,IR,Kerman
+OIKQ,GSM,Qeshm International Airport,large_airport,26.75464,55.90235,IR,Qeshm(Dayrestan)
+OIMB,XBJ,Birjand International Airport,large_airport,32.89652,59.28126,IR,Birjand
+OIMM,MHD,Mashhad International Airport,large_airport,36.23482,59.64295,IR,Mashhad
+OISS,SYZ,Shiraz Shahid Dastghaib International Airport,large_airport,29.5392,52.5898,IR,Shiraz
+OITT,TBZ,Tabriz International Airport,large_airport,38.1339,46.235,IR,Tabriz
+OIZH,ZAH,Zahedan International Airport,large_airport,29.4757,60.9062,IR,Zahedan
+OKKK,KWI,Kuwait International Airport,large_airport,29.22449,47.96981,KW,Kuwait City
+OM-0003,DQM,Duqm International Airport,large_airport,19.50194,57.63417,OM,Duqm
+OMAA,AUH,Zayed International Airport,large_airport,24.44097,54.64924,AE,Abu Dhabi
+OMAD,AZI,Al Bateen Executive Airport,large_airport,24.42706,54.45987,AE,Abu Dhabi
+OMAL,AAN,Al Ain International Airport,large_airport,24.2617,55.6092,AE,Al Ain
+OMDB,DXB,Dubai International Airport,large_airport,25.24979,55.37099,AE,Dubai
+OMDW,DWC,Al Maktoum International Airport,large_airport,24.89617,55.16235,AE,Dubai(Jebel Ali)
+OMFJ,FJR,Fujairah International Airport,large_airport,25.10841,56.32806,AE,Fujairah
+OMRK,RKT,Ras Al Khaimah International Airport,large_airport,25.6135,55.9388,AE,Ras Al Khaimah
+OMSJ,SHJ,Sharjah International Airport,large_airport,25.3286,55.5172,AE,Sharjah
+OOMS,MCT,Muscat International Airport,large_airport,23.60022,58.28527,OM,Muscat/Seeb
+OOSA,SLL,Salalah International Airport,large_airport,17.0387,54.0913,OM,Salalah
+OOSH,OHS,Suhar International Airport,large_airport,24.38604,56.62541,OM,Suhar
+OPFA,LYP,Faisalabad International Airport,large_airport,31.36492,72.99532,PK,Faisalabad
+OPGD,GWD,New Gwadar International Airport,large_airport,25.29673,62.49882,PK,Gurandani
+OPIS,ISB,Islamabad International Airport,large_airport,33.549,72.82566,PK,Attock
+OPKC,KHI,Jinnah International Airport,large_airport,24.9065,67.1608,PK,Karachi
+OPLA,LHE,Allama Iqbal International Airport,large_airport,31.5216,74.4036,PK,Lahore
+OPMT,MUX,Multan International Airport,large_airport,30.2032,71.4191,PK,Multan
+OPPS,PEW,Bacha Khan International Airport,large_airport,33.9939,71.5146,PK,Peshawar
+OPQT,UET,Quetta International Airport,large_airport,30.2514,66.9378,PK,Quetta
+OPSD,KDU,Skardu International Airport,large_airport,35.33866,75.53865,PK,Skardu
+OPST,SKT,Sialkot International Airport,large_airport,32.53594,74.36462,PK,Sialkot
+OPTU,TUK,Turbat International Airport,large_airport,25.98477,63.02886,PK,Turbat
+ORMM,BSR,Basra International Airport,large_airport,30.5491,47.6621,IQ,Basra
+OTHH,DOH,Hamad International Airport,large_airport,25.27306,51.60806,QA,Doha
+OYAA,ADE,Aden International Airport,large_airport,12.82956,45.02998,YE,Aden
+OYRN,RIY,Riyan International Airport,large_airport,14.66224,49.37529,YE,Mukalla(Riyan)
+OYSY,GXF,Seiyun Hadhramaut International Airport,large_airport,15.96589,48.78815,YE,Seiyun
+UBBN,NAJ,Nakhchivan International Airport,large_airport,39.1888,45.4584,AZ,Nakhchivan
+UTAA,ASB,Ashgabat International Airport,large_airport,37.9868,58.361,TM,Ashgabat
+UTAV,CRZ,Türkmenabat International Airport,large_airport,38.93066,63.56398,TM,Türkmenabat
+UTDD,DYU,Dushanbe International Airport,large_airport,38.54375,68.82298,TJ,Dushanbe
+UTDK,TJU,Kulob International Airport,large_airport,37.9881,69.805,TJ,Kulob
+UTDT,KQT,Bokhtar International Airport,large_airport,37.86632,68.86447,TJ,Bokhtar
+UTSB,BHK,Bukhara International Airport,large_airport,39.77532,64.48228,UZ,Bukhara
+UTSS,SKD,Samarkand International Airport,large_airport,39.70184,66.98147,UZ,Samarkand
+VAAH,AMD,Sardar Vallabh Patel International Airport,large_airport,23.0772,72.6347,IN,Ahmedabad
+VABB,BOM,Chhatrapati Shivaji Maharaj International Airport,large_airport,19.0887,72.8679,IN,Mumbai
+VABO,BDQ,Vadodara International Airport,large_airport,22.3362,73.2263,IN,Vadodara
+VABP,BHO,Raja Bhoj International Airport,large_airport,23.2875,77.3374,IN,Bhopal
+VAHS,HSR,Rajkot International Airport,large_airport,22.37882,71.03939,IN,Rajkot
+VAID,IDR,Devi Ahilya Bai Holkar International Airport,large_airport,22.7214,75.80051,IN,Indore
+VANP,NAG,Dr. Babasaheb Ambedkar International Airport,large_airport,21.0922,79.0472,IN,Nagpur
+VAOZ,ISK,Nashik International Airport,large_airport,20.1191,73.9129,IN,Nashik
+VAPO,PNQ,Pune International Airport,large_airport,18.5821,73.9197,IN,Pune
+VASD,SAG,Shirdi International Airport,large_airport,19.68921,74.37365,IN,Kakadi
+VASU,STV,Surat International Airport,large_airport,21.11553,72.74325,IN,Surat
+VCBI,CMB,Bandaranaike International Colombo Airport,large_airport,7.18076,79.8841,LK,Colombo
+VCCC,RML,Colombo Ratmalana International Airport,large_airport,6.82164,79.88586,LK,Colombo
+VIAR,ATQ,Sri Guru Ram Das Ji International Airport,large_airport,31.7096,74.7973,IN,Amritsar
+VICG,IXC,Shaheed Bhagat Singh International Airport,large_airport,30.6735,76.7885,IN,Chandigarh
+VIDP,DEL,Indira Gandhi International Airport,large_airport,28.55563,77.09519,IN,New Delhi
+VIHR,HSS,Maharaja Agrasen International Airport,large_airport,29.18606,75.74142,IN,Hisar
+VIHX,HWR,Halwara International Airport,large_airport,30.7485,75.6298,IN,Halwara
+VIJP,JAI,Jaipur International Airport,large_airport,26.8242,75.8122,IN,Jaipur
+VISR,SXR,Srinagar International Airport,large_airport,33.9871,74.7742,IN,Srinagar
+VOBL,BLR,Kempegowda International Airport Bengaluru,large_airport,13.1979,77.7063,IN,Bengaluru
+VOCB,CJB,Coimbatore International Airport,large_airport,11.03,77.0434,IN,Coimbatore
+VOCI,COK,Cochin International Airport,large_airport,10.15105,76.40084,IN,Kochi
+VOCL,CCJ,Calicut International Airport,large_airport,11.136,75.95515,IN,Calicut
+VOGA,GOX,Manohar International Airport,large_airport,15.74426,73.86062,IN,Mopa
+VOGO,GOI,Goa Dabolim International Airport,large_airport,15.38006,73.83333,IN,Vasco da Gama
+VOHS,HYD,Rajiv Gandhi International Airport,large_airport,17.23132,78.42986,IN,Hyderabad
+VOKN,CNN,Kannur International Airport,large_airport,11.91634,75.54498,IN,Kannur
+VOML,IXE,Mangaluru International Airport,large_airport,12.95471,74.88681,IN,Mangaluru
+VOTP,TIR,Tirupati International Airport,large_airport,13.63199,79.53987,IN,Tirupati
+VOTR,TRZ,Tiruchirappalli International Airport,large_airport,10.76291,78.71774,IN,Tiruchirappalli
+VOTV,TRV,Thiruvananthapuram International Airport,large_airport,8.48189,76.92003,IN,Thiruvananthapuram
+VRMH,HAQ,Hanimaadhoo International Airport,large_airport,6.74324,73.16707,MV,Haa Dhaalu Atoll
+ZWSH,KHG,Kashgar Laining International Airport,large_airport,39.54227,76.02023,CN,Kashgar
+AE-0221,,Sas Al Nakheel Air Base,medium_airport,24.44128,54.51696,AE,Sas Al Nakheel
+AZ-0021,,Qizilagach Air Base,medium_airport,39.00616,48.80631,AZ,Qizilagach
+CN-0237,HQL,Tashikuergan Hongqilafu Airport,medium_airport,37.66133,75.28888,CN,Tashikuergan
+IN-0065,AVR,Amravati  Airport,medium_airport,20.81461,77.71776,IN,Amravati
+IN-0107,SDW,Sindhudurg Airport,medium_airport,16.00255,73.52985,IN,Chipi
+IN-0301,RQY,Rashtrakavi Kuvempu Airport,medium_airport,13.85802,75.61887,IN,Shimoga
+IN-0369,,Sant Gadge Baba Yavatmal Airport,medium_airport,20.39578,78.21627,IN,Yavatmal
+IQ-0024,,Jalibah Southeast Air Base,medium_airport,30.54652,46.60278,IQ,Jalibah
+IQ-0030,,Kut Al Hayy East Air Base,medium_airport,32.11684,46.38224,IQ,
+IQ-0034,,Qalat Salih Air Base,medium_airport,31.45658,47.28979,IQ,
+IR-0161,,Oghab 44 Airbase,medium_airport,28.04816,55.52179,IR,Tarom Rural District
+OAIX,OAI,Bagram Airfield,medium_airport,34.9461,69.265,AF,Bagram
+OAJL,JAA,Jalalabad Airport,medium_airport,34.3998,70.4986,AF,Jalalabad
+OAKS,KHT,Khost International Airport,medium_airport,33.2846,69.80734,AF,Khost
+OAMN,MMZ,Maymana Zahiraddin Faryabi Airport,medium_airport,35.9308,64.7609,AF,Maymana
+OAUZ,UND,Kunduz Airport,medium_airport,36.6651,68.9108,AF,Kunduz
+OBBS,,Sheik Isa Air Base,medium_airport,25.9184,50.5906,BH,Sitrah
+OE55,,Aradah Airport,medium_airport,21.227,55.2673,SA,Ardah
+OEJB,,Jubail Airport,medium_airport,27.039,49.4051,SA,Jubail
+OEKK,KMC,King Khaled Military City Airport,medium_airport,27.9009,45.5282,SA,King Khaled Military City
+OEPS,AKH,Prince Sultan Air Base,medium_airport,24.0627,47.5805,SA,Al Kharj
+OERM,,Ras Mishab Airport,medium_airport,28.0796,48.611,SA,Al Mishab
+OERT,,Ras Tanura Airport,medium_airport,26.7231,50.0308,SA,Ras Tanura
+OESH,SHW,Sharurah Domestic Airport,medium_airport,17.4669,47.1214,SA,Sharurah
+OETN,,Ras Tanajib Airport,medium_airport,27.8678,48.7691,SA,As Saffaniyah
+OEWD,WAE,Wadi Al Dawasir Domestic Airport,medium_airport,20.5043,45.1996,SA,Wadi Al Dawasir
+OIAD,DEF,Dezful Airport,medium_airport,32.4344,48.3976,IR,Dezful
+OIAG,AKW,Aghajari Airport,medium_airport,30.7444,49.6772,IR,Omidiyeh
+OIAH,GCH,Gachsaran Airport,medium_airport,30.33387,50.8338,IR,Gachsaran
+OIAI,QMJ,Shahid Asiyaee Airport,medium_airport,32.00172,49.2686,IR,Masjed Soleyman
+OIAM,MRX,Mahshahr Airport,medium_airport,30.5562,49.1519,IR,Mahshahr
+OIBA,AEU,Abu Musa Island Airport,medium_airport,25.8757,55.033,IR,Abu Musa
+OIBB,BUZ,Bushehr Airport,medium_airport,28.9448,50.8346,IR,Bushehr
+OIBJ,KNR,Jam Airport,medium_airport,27.8205,52.3522,IR,Jam
+OIBL,BDH,Bandar Lengeh International Airport,medium_airport,26.53228,54.82484,IR,Bandar Lengeh
+OIBP,PGU,Persian Gulf International Airport,medium_airport,27.3796,52.7377,IR,Khiyaroo
+OIBQ,KHK,Khark Airport,medium_airport,29.2605,50.32219,IR,Khark
+OIBS,SXI,Siri Airport,medium_airport,25.9089,54.5394,IR,Siri
+OIBV,LVP,Lavan Airport,medium_airport,26.81074,53.3543,IR,Lavan Airport
+OICC,KSH,Shahid Ashrafi Esfahani Airport,medium_airport,34.3459,47.1581,IR,Kermanshah
+OICI,IIL,Ilam Airport,medium_airport,33.5866,46.4048,IR,Ilam
+OICK,KHD,Khoram Abad Airport,medium_airport,33.4354,48.2829,IR,
+OICS,SDG,Sanandaj Airport,medium_airport,35.2459,47.0092,IR,
+OIFK,KKS,Kashan Airport,medium_airport,33.8953,51.577,IR,Kashan
+OIFP,,Badr Air Base,medium_airport,32.6211,51.697,IR,Esfahan
+OIFS,CQD,Shahrekord Airport,medium_airport,32.2972,50.8422,IR,Shahrekord
+OIGG,RAS,Sardar-e-Jangal Airport,medium_airport,37.32333,49.61778,IR,Rasht
+OIHH,HDM,Hamadan Airport,medium_airport,34.86642,48.56069,IR,Hamadan
+OIHS,NUJ,Nojeh Air Base,medium_airport,35.2116,48.6534,IR,Amirabad
+OIIK,GZW,Qazvin Airport,medium_airport,36.2401,50.0471,IR,Qazvin
+OIKJ,JYR,Jiroft Airport,medium_airport,28.72352,57.67504,IR,Jiroft
+OIKM,BXR,Bam Airport,medium_airport,29.0842,58.45,IR,Bam
+OIKR,RJN,Rafsanjan Airport,medium_airport,30.29835,56.04898,IR,Rafsanjan
+OIKY,SYJ,Sirjan Airport,medium_airport,29.5509,55.6727,IR,Sirjan
+OIMC,CKT,Sarakhs Airport,medium_airport,36.5012,61.0649,IR,Sarakhs
+OIMN,BJB,Bojnord Airport,medium_airport,37.493,57.3082,IR,Bojnord
+OIMS,AFZ,Sabzevar National Airport,medium_airport,36.1681,57.5952,IR,Sabzevar
+OIMT,TCX,Tabas Airport,medium_airport,33.6678,56.8927,IR,Tabas
+OING,GBT,Gorgan Airport,medium_airport,36.9094,54.4013,IR,Gorgan
+OINN,NSH,Nowshahr Airport,medium_airport,36.66429,51.46273,IR,Nowshahr
+OINR,RZR,Ramsar Airport,medium_airport,36.90701,50.68732,IR,Ramsar
+OINZ,SRY,Sari Dasht-e Naz International Airport,medium_airport,36.64441,53.18876,IR,Sari
+OISF,FAZ,Fasa Airport,medium_airport,28.8918,53.7233,IR,Fasa
+OISL,LRR,Lar Airport,medium_airport,27.6747,54.3833,IR,Lar
+OISR,LFM,Lamerd Airport,medium_airport,27.3727,53.1888,IR,Lamerd
+OISY,YES,Yasuj Airport,medium_airport,30.70224,51.54299,IR,Yasuj
+OITL,ADU,Ardabil Airport,medium_airport,38.3257,48.4244,IR,Ardabil
+OITR,OMH,Urmia Airport,medium_airport,37.6681,45.0687,IR,Urmia
+OITZ,JWN,Zanjan Airport,medium_airport,36.7737,48.3594,IR,Zanjan
+OIYY,AZD,Shahid Sadooghi Airport,medium_airport,31.9049,54.2765,IR,Yazd
+OIZB,ACZ,Zabol Airport,medium_airport,31.0983,61.5439,IR,Zabol
+OIZC,ZBR,Chabahar Konarak International Airport,medium_airport,25.44319,60.38217,IR,Konarak
+OIZI,IHR,Iranshahr Airport,medium_airport,27.2361,60.72,IR,Iranshahr
+OKAJ,XIJ,Ahmed Al Jaber Air Base,medium_airport,28.9348,47.7919,KW,Ahmed Al Jaber AB
+OKAS,,Ali Al Salem Air Base,medium_airport,29.3469,47.52012,KW,Al Damaikhi
+OM-0004,MNH,Mussanah Airport,medium_airport,23.64056,57.4875,OM,Al Masna'ah
+OM-0007,,Ras al Hadd Airport,medium_airport,22.25691,59.74067,OM,Ras ar Ruays
+OMAM,DHF,Al Dhafra Air Base,medium_airport,24.2482,54.5477,AE,
+OMBY,XSB,Sir Bani Yas Airport,medium_airport,24.28361,52.58028,AE,Sir Bani Yas
+OMDM,NHD,Al Minhad Air Base,medium_airport,25.0268,55.3662,AE,Dubai
+OOKB,KHS,Khasab Airport,medium_airport,26.171,56.2406,OM,Khasab
+OOMA,MSH,RAFO Masirah,medium_airport,20.6754,58.8905,OM,Masirah
+OOTH,TTH,Thumrait Air Base,medium_airport,17.666,54.0246,OM,Thumrait
+OP12,,Shamsi Airfield,medium_airport,27.8465,65.16,PK,Washuk
+OPBW,BHV,Bahawalpur Airport,medium_airport,29.3481,71.718,PK,Bahawalpur
+OPCH,CJL,Chitral Airport,medium_airport,35.88621,71.79992,PK,Chitral
+OPDG,DEA,Dera Ghazi Khan Airport,medium_airport,29.961,70.4859,PK,Dera Ghazi Khan
+OPDI,DSK,Dera Ismael Khan Airport [IN-ACTIVE],medium_airport,31.9094,70.8966,PK,Dera Ismael Khan
+OPGT,GIL,Gilgit Airport,medium_airport,35.9188,74.3336,PK,Gilgit
+OPJA,JAG,Shahbaz Air Base,medium_airport,28.2842,68.4497,PK,Jacobabad
+OPMA,XJM,Mangla Airport,medium_airport,33.0501,73.6384,PK,Mangla
+OPMI,MWD,Mianwali Air Base,medium_airport,32.5631,71.5707,PK,Mianwali
+OPMJ,MJD,Moenjodaro Airport,medium_airport,27.3352,68.1431,PK,Moenjodaro
+OPMR,,Masroor Air Base,medium_airport,24.8936,66.9388,PK,Karachi
+OPMS,ATG,Minhas Air Base,medium_airport,33.8691,72.4009,PK,Kamra
+OPNH,WNS,Shaheed Benazirabad Airport,medium_airport,26.2194,68.3901,PK,Nawabashah
+OPPG,PJG,Panjgur Airport,medium_airport,26.9545,64.1325,PK,Panjgur
+OPPI,PSI,Pasni Airport,medium_airport,25.2905,63.3451,PK,Pasni
+OPRK,RYK,Shaikh Zaid Airport,medium_airport,28.3839,70.2796,PK,Rahim Yar Khan
+OPRN,,PAF Base Nur Khan (Benazir Bhutto International Airport),medium_airport,33.6167,73.0992,PK,Rawalpindi
+OPRQ,,Rafiqui Air Base,medium_airport,30.7581,72.2825,PK,Shorkot
+OPRS,,Risalpur Air Base,medium_airport,34.0811,71.9726,PK,Risalpur
+OPRT,RAZ,Rawalakot Airport,medium_airport,33.8497,73.7981,PK,Rawalakot
+OPSF,,Faisal Air Base,medium_airport,24.8742,67.1185,PK,Karachi
+OPSK,SKZ,Begum Nusrat Bhutto International Airport Sukkur,medium_airport,27.722,68.7917,PK,Sukkur
+OPSN,SYW,Sehwan Sharif Airport,medium_airport,26.4731,67.7172,PK,Sehwan Sharif
+OPSR,SGI,Mushaf Air Base,medium_airport,32.0486,72.665,PK,Sargodha
+OPSS,SDT,Saidu Sharif Airport,medium_airport,34.8136,72.3528,PK,Saidu Sharif
+OPSU,SUL,Sui Airport,medium_airport,28.6451,69.1769,PK,Sui
+OPZB,PZH,Zhob Airport,medium_airport,31.3584,69.4636,PK,Fort Sandeman
+ORSU,ISU,Jalal Talabani International Airport,medium_airport,35.56049,45.31514,IQ,Sulaymaniyah
+ORTL,XNH,Ali Air Base,medium_airport,30.9358,46.0901,IQ,Nasiriyah
+ORUB,,Ubaydah Bin Al Jarrah Airport,medium_airport,32.482,45.7571,IQ,Al Kut
+OTBD,DIA,Doha International Airport,medium_airport,25.25943,51.56553,QA,Doha
+OTBH,XJD,Al Udeid Air Base,medium_airport,25.1173,51.315,QA,Ar Rayyan
+OYAT,AXK,Ataq Airport,medium_airport,14.5513,46.8262,YE,Ataq
+OYGD,AAY,Al Ghaydah International Airport,medium_airport,16.19334,52.17419,YE,Al Ghaydah
+OYSQ,SCT,Socotra Airport,medium_airport,12.63209,53.90617,YE,Mori
+PK-0092,,Mai Bakhtawar International Airport,medium_airport,24.84686,70.09611,PK,Islamkot
+SA-0094,,King Salman Air Base,medium_airport,24.46526,46.65928,SA,Riyadh
+TJ-0011,,Khovaling Airport,medium_airport,38.36413,69.9863,TJ,Khovilling
+TJ-UT45,,Gissar Air Base,medium_airport,38.5123,68.6725,TJ,Dushanbe
+TJ-UT46,,Farkhor Air Base,medium_airport,37.4698,69.3808,TJ,Parkhar
+TM-0002,BKN,Balkanabat International Airport,medium_airport,39.68105,54.20601,TM,Balkanabat
+TM-UT52,,Mary North Airport,medium_airport,37.6643,61.827,TM,Mary
+UB13,,Khojaly Airport,medium_airport,39.9014,46.787,AZ,Khojaly
+UBLC,LHL,Lachin International Airport,medium_airport,39.88379,46.36314,AZ,Lachin
+UT1G,,Ashgabat Bezmein Air Base,medium_airport,38.012,58.195,TM,Ashgabat
+UTAM,MYP,Mary International Airport,medium_airport,37.62353,61.89567,TM,Mary
+UTST,TMJ,Termez Airport,medium_airport,37.28726,67.31187,UZ,Termez
+VAAK,AKD,Akola Airport,medium_airport,20.69893,77.05688,IN,Akola
+VAAU,IXU,Aurangabad Airport,medium_airport,19.86287,75.39631,IN,Aurangabad
+VABJ,BHJ,Bhuj Airport,medium_airport,23.2878,69.6702,IN,Bhuj
+VABM,IXG,Belagavi Airport,medium_airport,15.8593,74.6183,IN,Belgaum
+VABV,BHU,Bhavnagar Airport,medium_airport,21.7522,72.1852,IN,Bhavnagar
+VADN,NMB,Daman Airport,medium_airport,20.4344,72.8432,IN,Daman
+VAHB,HBX,Hubballi Airport,medium_airport,15.36108,75.0821,IN,Hubballi
+VAJM,JGA,Jamnagar Airport,medium_airport,22.4655,70.0126,IN,Jamnagar
+VAKE,IXY,Kandla Airport,medium_airport,23.1127,70.1003,IN,Kandla
+VAKJ,HJR,Khajuraho Airport,medium_airport,24.8172,79.9186,IN,Khajuraho
+VAKP,KLH,Kolhapur Airport,medium_airport,16.6647,74.2894,IN,Kolhapur
+VAKS,IXK,Keshod Airport,medium_airport,21.3171,70.2704,IN,Keshod
+VALT,LTU,Murod Kond Airport,medium_airport,18.4115,76.4647,IN,Latur
+VAND,NDC,Nanded Airport,medium_airport,19.1833,77.3167,IN,Nanded
+VAPR,PBD,Porbandar Airport,medium_airport,21.64952,69.65641,IN,Porbandar
+VARG,RTC,Ratnagiri Airport,medium_airport,17.0136,73.3278,IN,
+VARK,RAJ,Rajkot Airport,medium_airport,22.3092,70.7795,IN,Rajkot
+VASL,SSE,Solapur Airport,medium_airport,17.628,75.9348,IN,Solapur
+VAUD,UDR,Maharana Pratap Airport,medium_airport,24.6177,73.8961,IN,Udaipur
+VIAG,AGR,Agra Airport / Agra Air Force Station,medium_airport,27.15798,77.96103,IN,Agra
+VIAM,,Ambala Air Force Station,medium_airport,30.3681,76.8167,IN,Ambala
+VIBK,BKB,Nal Airport,medium_airport,28.0706,73.2072,IN,Bikaner
+VIBR,KUU,Kullu Manali Airport,medium_airport,31.8767,77.1544,IN,Bhuntar
+VIBT,BUP,Bhatinda Air Force Station,medium_airport,30.2701,74.7558,IN,
+VIBY,BEK,Bareilly Air Force Station,medium_airport,28.4221,79.4508,IN,Bareilly
+VIDD,,Safdarjung Airport,medium_airport,28.58545,77.20356,IN,New Delhi
+VIDN,DED,Dehradun Jolly Grant Airport,medium_airport,30.18924,78.17665,IN,Dehradun (Jauligrant)
+VIGG,DHM,Kangra Airport,medium_airport,32.1649,76.26302,IN,Kangra
+VIGR,GWL,Gwalior Airport,medium_airport,26.2933,78.2278,IN,Gwalior
+VIJO,JDH,Jodhpur Airport,medium_airport,26.2511,73.0489,IN,Jodhpur
+VIJR,JSA,Jaisalmer Airport,medium_airport,26.8887,70.865,IN,
+VIJU,IXJ,Jammu Airport,medium_airport,32.68885,74.83815,IN,Jammu
+VIKG,KQH,Kishangarh Airport Ajmer,medium_airport,26.59101,74.81296,IN,Ajmer (Kishangarh)
+VIKO,KTU,Kota Airport,medium_airport,25.1602,75.8456,IN,Kota
+VILD,LUH,Ludhiana Airport,medium_airport,30.8547,75.9526,IN,
+VILH,IXL,Leh Kushok Bakula Rimpochee Airport,medium_airport,34.1359,77.5465,IN,Leh
+VIMB,MZS,Moradabad Airport,medium_airport,28.81746,78.92187,IN,Moradabad
+VIPK,IXP,Pathankot Airport,medium_airport,32.23361,75.63444,IN,Pathankot
+VIPT,PGH,Pantnagar Airport,medium_airport,29.0334,79.4737,IN,Pantnagar
+VISA,,Sirsa Air Force Station,medium_airport,29.5606,75.0061,IN,
+VIUX,,Udhampur Air Force Station,medium_airport,32.90215,75.15571,IN,Udhampur
+VOAT,AGX,Agatti Airport,medium_airport,10.8237,72.176,IN,Agatti
+VOBG,,HAL Airport,medium_airport,12.95,77.6682,IN,Bangalore
+VOBI,BEP,Bellary Airport,medium_airport,15.1628,76.8828,IN,Bellary
+VOBR,IXX,Bidar Airport / Bidar Air Force Station,medium_airport,17.9081,77.4871,IN,Bidar
+VOCP,CDP,Kadapa Airport,medium_airport,14.51315,78.76918,IN,Kadapa
+VODG,,Dundigul Air Force Academy,medium_airport,17.6272,78.4034,IN,Hyderabad
+VOHY,BPM,Begumpet Airport,medium_airport,17.4531,78.4676,IN,Hyderabad
+VOKU,KJB,Kurnool Airport,medium_airport,15.71629,78.16923,IN,Orvakal
+VOMD,IXM,Madurai Airport,medium_airport,9.83451,78.0934,IN,Madurai
+VOMY,MYQ,Mysore Airport,medium_airport,12.22975,76.65368,IN,Mysore
+VOPC,PNY,Pondicherry Airport,medium_airport,11.968,79.812,IN,Puducherry (Pondicherry)
+VOPN,PUT,Sri Sathya Sai Airport,medium_airport,14.1493,77.7911,IN,Puttaparthi
+VOSM,SXV,Salem Airport,medium_airport,11.7833,78.0656,IN,Salem
+VRDA,NMF,Maafaru International Airport,medium_airport,5.81741,73.4684,MV,Noonu Atoll
+ZWSC,QSZ,Shache Airport,medium_airport,38.24542,77.05615,CN,Shache
+ZWTN,HTN,Hotan Airport,medium_airport,37.0385,79.8649,CN,Hotan

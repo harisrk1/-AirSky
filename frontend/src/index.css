@@ -1,0 +1,143 @@
+@import 'tailwindcss';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+/*
+ * AIRSKY design tokens.
+ * Dark navy "operations room" palette: cyan = sky, teal = sea,
+ * amber/red = alerts, fuchsia = cross-domain confirmation (the signature colour).
+ */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-ink-950: #03060c;
+  --color-ink-900: #05080f;
+  --color-ink-850: #08101c;
+  --color-ink-800: #0b1524;
+  --color-ink-700: #12203a;
+  --color-ink-600: #1b2d4d;
+  --color-ink-500: #2a4068;
+
+  --color-sky: #22d3ee;
+  --color-sky-dim: #0e7490;
+  --color-sea: #2dd4bf;
+  --color-sea-dim: #0f766e;
+  --color-alert: #f59e0b;
+  --color-danger: #ef4444;
+  --color-cross: #e879f9;
+  --color-dark-ship: #a78bfa;
+  --color-rdv: #facc15;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--color-ink-900);
+  color: #cbd5e1;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Thin, dark scrollbars for the side panels */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-600) transparent;
+}
+
+/* Glassy panels that float over the map */
+.panel {
+  background: color-mix(in srgb, var(--color-ink-850) 88%, transparent);
+  border: 1px solid var(--color-ink-700);
+  backdrop-filter: blur(8px);
+  border-radius: 10px;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.45);
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+/* MapLibre attribution control restyled to match the dark UI */
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: rgb(5 8 15 / 0.75) !important;
+  color: #64748b;
+  font-size: 10px;
+}
+.maplibregl-ctrl-attrib a {
+  color: #94a3b8 !important;
+}
+.maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+.maplibregl-ctrl-group {
+  background: var(--color-ink-850) !important;
+  border: 1px solid var(--color-ink-700);
+}
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--color-ink-700) !important;
+}
+.maplibregl-ctrl-group button span {
+  filter: invert(0.85);
+}
+
+/* Radar-sweep pulse used for live indicators */
+@keyframes pulse-ring {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.pulse-dot { position: relative; }
+.pulse-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: pulse-ring 1.6s ease-out infinite;
+}
+
+/* Subtle scanline texture on the top bar */
+.scanlines {
+  background-image: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.015) 0 1px, transparent 1px 3px);
+}
+
+/* Range input styled as a tactical timeline */
+input[type='range'].timeline {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: var(--color-ink-600);
+  border-radius: 9999px;
+  outline: none;
+}
+input[type='range'].timeline::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--color-sky);
+  box-shadow: 0 0 0 4px rgb(34 211 238 / 0.2);
+  cursor: pointer;
+}
+input[type='range'].timeline::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: none;
+  border-radius: 9999px;
+  background: var(--color-sky);
+  cursor: pointer;
+}
+
+/* Print stylesheet used by the weekly brief "Save as PDF" export */
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body, #root { background: #fff !important; color: #0f172a !important; height: auto; }
+  .no-print { display: none !important; }
+  .print-page { box-shadow: none !important; border: none !important; }
+}

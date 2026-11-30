@@ -1,0 +1,30 @@
+# --- data (big downloads + local database) -----------------------------------
+data/*
+!data/README.md
+!data/samples/
+data/samples/*.tmp
+
+# --- python -------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- node ---------------------------------------------------------------------
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# --- secrets & local config ---------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# --- editors / OS -------------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/
+*.log

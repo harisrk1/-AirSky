@@ -1,0 +1,47 @@
+[project]
+name = "airsky"
+version = "0.1.0"
+description = "AIRSKY — sky-and-sea domain awareness from free public ADS-B and AIS data"
+readme = "../README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",
+    "websockets>=13",
+    "duckdb>=1.1",
+    "h3>=4.1",
+    "shapely>=2.0",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "pyarrow>=17",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["airsky*"]
+
+[tool.setuptools.package-data]
+airsky = ["static_data/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
