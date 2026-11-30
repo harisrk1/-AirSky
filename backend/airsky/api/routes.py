@@ -291,3 +291,14 @@ def stats(request: Request, start: float | None = None, end: float | None = None
     e = engine(request)
     start_s, end_s = _window(e, start, end, 7 * 86400)
     return st.compute(e.db, e.s, start_s, end_s)
+
+
+@router.get("/api/brief")
+def weekly_brief(request: Request, end: float | None = None) -> dict[str, Any]:
+    """The weekly intelligence-style brief for the 7 days ending at `end` (default: now / end of data)."""
+    from airsky import brief
+
+    e = engine(request)
+    lo, _hi = e.data_range()
+    end_s = end / 1000 if end else e.now()
+    return brief.build(e.db, e.s, end_s, lo, e.s.mode)

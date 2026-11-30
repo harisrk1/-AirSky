@@ -160,3 +160,13 @@ input[type='range'].timeline::-moz-range-thumb {
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
   max-width: 280px;
 }
+
+/* Weekly brief on paper: light background, dark text, keep accent colours */
+@media print {
+  .brief { background: #fff !important; border: none !important; padding: 0 !important; }
+  .brief :is(p, li, td, th, span, h1, h2, h3, div) { color: #0f172a; }
+  .brief :is(.text-slate-400, .text-slate-500, .text-slate-600) { color: #475569 !important; }
+  .brief :is(article, .rounded-lg, table, tr) { background: transparent !important; border-color: #cbd5e1 !important; }
+  .brief svg { background: #0b1220 !important; }
+  .brief article { break-inside: avoid; }
+}
