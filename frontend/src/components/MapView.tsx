@@ -25,7 +25,7 @@ setWorkerUrl(maplibreWorkerUrl)
 const INITIAL_HASH = window.location.hash
 
 export interface MapHandle {
-  flyTo: (lon: number, lat: number, zoom?: number) => void
+  flyTo: (lon: number, lat: number, zoom?: number, padding?: { left?: number; right?: number; top?: number; bottom?: number }) => void
   fitBounds: (bounds: [[number, number], [number, number]], padding?: number) => void
 }
 
@@ -102,7 +102,13 @@ const MapView = forwardRef<MapHandle, Props>(function MapView(
   const [styleReady, setStyleReady] = useState(0)
 
   useImperativeHandle(ref, () => ({
-    flyTo: (lon, lat, zoom = 6.5) => mapRef.current?.flyTo({ center: [lon, lat], zoom, speed: 1.4 }),
+    flyTo: (lon, lat, zoom = 6.5, padding) =>
+      mapRef.current?.flyTo({
+        center: [lon, lat],
+        zoom,
+        speed: 1.4,
+        padding: { left: 0, right: 0, top: 0, bottom: 0, ...padding },
+      }),
     fitBounds: (b, padding = 60) => mapRef.current?.fitBounds(b, { padding, duration: 900 }),
   }))
 

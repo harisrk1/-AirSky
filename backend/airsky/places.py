@@ -52,11 +52,13 @@ class Airport:
 # so smaller areas (straits, gulfs) come before the big ones.  Good enough for
 # wording a summary — not for legal boundaries.
 SEA_AREAS: list[tuple[str, list[tuple[float, float]]]] = [
-    ("the Strait of Hormuz", [(55.8, 26.0), (55.9, 26.9), (57.0, 27.3), (57.1, 25.9), (56.5, 25.6)]),
-    ("the Persian Gulf", [(47.5, 30.8), (50.2, 30.8), (51.6, 28.4), (54.5, 27.0), (55.9, 26.9), (55.8, 26.0),
-                          (54.0, 23.6), (51.4, 23.6), (49.8, 25.6), (48.3, 27.9), (47.5, 29.5)]),
-    ("the Gulf of Oman", [(56.5, 25.6), (57.1, 25.9), (58.6, 25.7), (61.7, 25.1), (59.9, 22.4), (58.7, 23.5),
-                          (57.2, 23.9), (56.3, 24.8)]),
+    ("the Strait of Hormuz", [(55.9, 26.1), (55.95, 27.0), (56.9, 27.35), (57.05, 26.3), (56.45, 25.95)]),
+    # Outlines may overlap land on purpose: land is always classified by country first.
+    ("the Persian Gulf", [(47.5, 30.8), (50.3, 30.8), (52.0, 28.6), (54.5, 27.3), (55.95, 27.0), (55.9, 26.1),
+                          (56.05, 25.4), (55.0, 24.2), (53.0, 23.5), (51.4, 23.6), (50.0, 25.0), (48.3, 27.9),
+                          (47.5, 29.5)]),
+    ("the Gulf of Oman", [(56.0, 25.0), (56.45, 25.95), (57.05, 26.3), (58.6, 25.7), (61.7, 25.15), (59.9, 22.4),
+                          (58.7, 23.5), (57.2, 23.8), (56.3, 24.4)]),
     ("the Gulf of Aden", [(43.0, 10.8), (51.4, 11.4), (51.4, 15.6), (45.0, 13.6), (43.0, 12.9)]),
     ("the Caspian Sea", [(46.5, 40.5), (53.5, 40.5), (54.6, 37.2), (53.8, 36.4), (50.8, 36.5), (48.7, 37.4),
                          (48.6, 38.6), (49.4, 40.2)]),
@@ -193,7 +195,7 @@ def _reference_places() -> list[tuple[str, float, float]]:
     out += [(r["name"], r["lat"], r["lon"]) for r in extra]
     seen = {name for name, _, _ in out}
     for a in airports():
-        name = a.municipality or a.name
+        name = (a.municipality or a.name).split("(")[0].strip()
         if a.kind == "large_airport" and name and name not in seen:
             out.append((name, a.lat, a.lon))
             seen.add(name)

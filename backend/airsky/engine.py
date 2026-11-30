@@ -20,11 +20,16 @@ from dataclasses import dataclass, field
 from datetime import timezone
 from typing import Any
 
+import pandas as pd
+
+from airsky import queries
 from airsky.config import Settings
+from airsky.detect import jamming
 from airsky.detect.pipeline import DetectionPipeline
 from airsky.incidents import Incident, IncidentManager
 from airsky.ingest import adsb_replay
-from airsky.store.db import Database
+from airsky.ingest.adsb_client import AdsbPoller, source_specs
+from airsky.store.db import AIRCRAFT_COLS, SHIP_COLS, Database
 
 log = logging.getLogger("airsky.engine")
 
@@ -84,8 +89,13 @@ class Engine:
         self._loop = asyncio.get_running_loop()
         if self.s.mode == "replay":
             self._tasks.append(asyncio.create_task(self._run_replay(), name="replay"))
+            return
+        if self.s.mode == "live":
+            self._tasks.append(asyncio.create_task(self._run_live(), name="live"))
         else:
-            self.progress = {"stage": "ready", "fraction": 1.0}
+            self._tasks.append(asyncio.create_task(self._run_mock(), name="mock"))
+        self._tasks.append(asyncio.create_task(self._push_loop(), name="push"))
+        self._tasks.append(asyncio.create_task(self._maintenance_loop(), name="maintenance"))
 
     async def stop(self) -> None:
         for t in self._tasks:
@@ -135,6 +145,117 @@ class Engine:
             log.exception("replay failed")
             src.set("offline", f"Replay failed: {exc}")
             self.progress = {"stage": "error", "fraction": 0.0}
+
+    # ----------------------------------------------------------------- live --
+    async def _run_live(self) -> None:
+        """Poll the public ADS-B APIs and (if a key is set) the aisstream.io AIS feed."""
+        specs = source_specs(self.s)
+        for sid in self.s.adsb_sources:
+            if sid in specs:
+                self.sources[sid] = SourceStatus(specs[sid].name, "air")
+        poller = AdsbPoller(self.s, self.ingest_aircraft, self._source_update)
+        self._tasks.append(asyncio.create_task(poller.run(), name="adsb-poller"))
+        self._start_sea_live()
+        self.progress = {"stage": "ready", "fraction": 1.0}
+        await self._detect_loop()
+
+    def _start_sea_live(self) -> None:
+        """Phase 3 adds the aisstream.io client here."""
+        self.sources["ais"] = SourceStatus("AIS", "sea")
+        self.sources["ais"].set("disabled", "AIS not configured yet")
+
+    def _source_update(self, sid: str, state: str, detail: str, extra: dict[str, Any]) -> None:
+        src = self.sources.get(sid)
+        if src is None:
+            return
+        src.set(state, detail)
+        src.extra = extra
+
+    # ----------------------------------------------------------------- mock --
+    async def _run_mock(self) -> None:
+        """Phase 3 adds the synthetic sky + sea generators."""
+        self.progress = {"stage": "ready", "fraction": 1.0}
+        await self._detect_loop()
+
+    # --------------------------------------------------------------- shared --
+    async def ingest_aircraft(self, df: pd.DataFrame) -> None:
+        if not df.empty:
+            await asyncio.to_thread(self.db.insert_df, "aircraft_positions", df, AIRCRAFT_COLS)
+
+    async def ingest_ships(self, df: pd.DataFrame) -> None:
+        if not df.empty:
+            await asyncio.to_thread(self.db.insert_df, "ship_positions", df, SHIP_COLS)
+
+    async def _detect_loop(self) -> None:
+        """Run every detector every `detect_interval_s` (simulated) seconds and push jamming updates."""
+        speed = max(self.clock.speed, 1e-6)
+        while True:
+            await asyncio.sleep(self.s.detect_interval_s / speed)
+            t = self.now()
+            try:
+                await asyncio.to_thread(self.pipeline.run_at, t)
+                await self._push_jamming(t)
+            except Exception:
+                log.exception("detection run failed (will retry)")
+
+    async def _push_jamming(self, t: float) -> None:
+        if not self._subscribers:
+            return
+        start = t - self.s.jam_window_minutes * 60
+        df = await asyncio.to_thread(jamming.compute_cells, self.db, start, t, self.s)
+        cells = [{"h3": r.h3_cell, "total": int(r.total_aircraft), "degraded": int(r.degraded_aircraft),
+                  "ratio": round(float(r.ratio), 3), "level": r.level} for r in df.itertuples(index=False)]
+        self.broadcast({"type": "jamming", "start": start * 1000, "end": t * 1000, "cells": cells})
+
+    @property
+    def live_aircraft_window(self) -> float:
+        return max(90.0, self.s.adsb_poll_interval_s * 2) if self.s.mode == "live" else 60.0
+
+    def snapshot(self, t: float) -> dict[str, Any]:
+        return {
+            "type": "snapshot",
+            "at": t * 1000,
+            "aircraft": queries.latest_aircraft(self.db, self.s, t, self.live_aircraft_window),
+            "ships": queries.latest_ships(self.db, self.s, t, 1800, self.flagged_ships(t)),
+        }
+
+    async def _push_loop(self) -> None:
+        """Push the live picture (aircraft + ships) to browsers every `push_interval_s` seconds."""
+        while True:
+            await asyncio.sleep(self.s.push_interval_s)
+            if not self._subscribers:
+                continue
+            try:
+                msg = await asyncio.to_thread(self.snapshot, self.now())
+                self.broadcast(msg)
+                self.broadcast({"type": "status", "status": self.status()})
+            except Exception:
+                log.exception("snapshot push failed")
+
+    async def _maintenance_loop(self) -> None:
+        """Drop raw positions older than the retention window; checkpoint the database."""
+        while True:
+            await asyncio.sleep(900)
+            try:
+                cutoff = self.now() - self.s.retention_days * 86400
+                await asyncio.to_thread(self.db.prune, cutoff)
+                await asyncio.to_thread(self.db.checkpoint)
+            except Exception:
+                log.exception("maintenance failed")
+
+    def flagged_ships(self, t: float) -> dict[int, str]:
+        """MMSI → flag ('spoof' | 'dark' | 'rendezvous') for ships in open incidents."""
+        flags: dict[int, str] = {}
+        kind = {"spoof_sea": "spoof", "dark_ship": "dark", "rendezvous": "rendezvous", "cross_domain": "spoof"}
+        for inc in self.manager.open.values():
+            if inc.type in kind:
+                for e in inc.entities:
+                    if e.get("kind") == "ship":
+                        try:
+                            flags[int(e["id"])] = kind[inc.type]
+                        except (TypeError, ValueError):
+                            pass
+        return flags
 
     # ------------------------------------------------------------- queries --
     def data_range(self) -> tuple[float | None, float | None]:

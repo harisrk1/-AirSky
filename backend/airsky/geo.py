@@ -55,6 +55,14 @@ def destination(lat: float, lon: float, bearing: float, dist_km: float) -> tuple
     return math.degrees(p2), (math.degrees(l2) + 540) % 360 - 180
 
 
+_CALLSIGN_OK = __import__("re").compile(r"[^A-Z0-9]")
+
+
+def clean_callsign(cs: object) -> str:
+    """Upper-case A-Z/0-9 only; junk like '@@@@@@@@' becomes ''."""
+    return _CALLSIGN_OK.sub("", str(cs or "").upper())[:8]
+
+
 def h3_cells(lats: Sequence[float] | FloatArray, lons: Sequence[float] | FloatArray, res: int) -> list[str]:
     """H3 cell id (hex string) for every lat/lon pair."""
     f = h3.latlng_to_cell

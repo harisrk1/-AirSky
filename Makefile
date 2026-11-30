@@ -45,4 +45,4 @@ docker:  ## Build and run everything in Docker (mock mode)
 	docker compose up --build
 
 clean-db:  ## Delete the local database (it is rebuilt on next start)
-	rm -f data/airsky.duckdb data/airsky.duckdb.wal
+	rm -f data/airsky*.duckdb data/airsky*.duckdb.wal

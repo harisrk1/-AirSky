@@ -46,7 +46,9 @@ class Settings(BaseSettings):
 
     # Where DuckDB and downloaded data live.  Relative paths are resolved from the repo root.
     data_dir: Path = Path("data")
-    db_filename: str = "airsky.duckdb"
+    # Empty = one database per mode (airsky_live.duckdb, airsky_replay.duckdb, airsky_mock.duckdb)
+    # so real and simulated data are never mixed.
+    db_filename: str = ""
     # Use ":memory:" to keep everything in RAM (handy for demos / tests).
     db_in_memory: bool = False
 
@@ -275,7 +277,7 @@ class Settings(BaseSettings):
     def db_path(self) -> str:
         if self.db_in_memory:
             return ":memory:"
-        return str(self.data_path / self.db_filename)
+        return str(self.data_path / (self.db_filename or f"airsky_{self.mode}.duckdb"))
 
     @property
     def replay_dir(self) -> Path:

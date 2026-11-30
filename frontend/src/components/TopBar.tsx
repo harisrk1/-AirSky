@@ -68,7 +68,7 @@ export default function TopBar({ status, offline, cursor, live }: Props) {
             </div>
             <div className="text-[10px] text-slate-500">
               {fmtDateYear(cursor)} · {fmtUtc(cursor)}
-              {!live && <span className="ml-1 text-alert">· HISTORY</span>}
+              {!live && status?.mode !== 'replay' && <span className="ml-1 text-alert">· HISTORY</span>}
             </div>
           </div>
         )}

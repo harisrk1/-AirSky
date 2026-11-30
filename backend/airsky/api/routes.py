@@ -14,6 +14,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 
+from airsky import queries
 from airsky.api.serialize import clean, incident_to_json, ms
 from airsky.detect import jamming
 from airsky.engine import Engine
@@ -56,31 +57,24 @@ def aircraft(
     at: float | None = Query(None, description="epoch ms; default = now"),
     window: float = Query(300, ge=5, le=3600, description="seconds to look back for each aircraft's latest position"),
 ) -> dict[str, Any]:
+    """Latest position of every aircraft seen in the `window` seconds before `at`."""
     e = engine(request)
-    s = e.s
     t = at / 1000 if at else e.now()
-    rows = e.db.rows(
-        """
-        SELECT hex, callsign, aircraft_type, lat, lon, alt_baro, alt_geom, gs, track, nic, nac_p, squawk,
-               on_ground, src_type, source, ts
-        FROM aircraft_positions
-        WHERE ts > $start AND ts <= $end
-        QUALIFY row_number() OVER (PARTITION BY hex ORDER BY ts DESC) = 1
-        """,
-        {"start": to_utc_naive(t - window), "end": to_utc_naive(t)},
-    )
-    out = []
-    for r in rows:
-        nic, nacp = r["nic"], r["nac_p"]
-        degraded = (nic is not None and nic < s.jam_nic_threshold) or (nacp is not None and nacp < s.jam_nacp_threshold)
-        out.append({
-            "hex": r["hex"], "callsign": (r["callsign"] or "").strip(), "type": r["aircraft_type"] or "",
-            "lat": r["lat"], "lon": r["lon"], "alt": clean(r["alt_baro"]), "alt_geom": clean(r["alt_geom"]),
-            "gs": clean(r["gs"]), "track": clean(r["track"]), "nic": clean(nic), "nac_p": clean(nacp),
-            "squawk": r["squawk"] or "", "ground": bool(r["on_ground"]), "degraded": bool(degraded),
-            "emergency": (r["squawk"] or "") in s.emergency_squawks, "ts": ms(r["ts"]), "source": r["source"],
-        })
+    out = queries.latest_aircraft(e.db, e.s, t, window)
     return {"at": t * 1000, "count": len(out), "aircraft": out}
+
+
+@router.get("/api/ships")
+def ships(
+    request: Request,
+    at: float | None = Query(None, description="epoch ms; default = now"),
+    window: float = Query(1800, ge=60, le=6 * 3600, description="seconds to look back for each ship"),
+) -> dict[str, Any]:
+    """Latest position of every ship heard in the `window` seconds before `at` (AIS reports are sparse)."""
+    e = engine(request)
+    t = at / 1000 if at else e.now()
+    out = queries.latest_ships(e.db, e.s, t, window, e.flagged_ships(t))
+    return {"at": t * 1000, "count": len(out), "ships": out}
 
 
 @router.get("/api/track/aircraft/{hex_id}")
@@ -138,6 +132,27 @@ def jamming_map(
         counts[c["level"]] += 1
     return {"start": start_s * 1000, "end": end_s * 1000, "resolution": s.h3_resolution, "counts": counts,
             "cells": cells}
+
+
+@router.get("/api/coverage")
+def coverage(request: Request, start: float | None = None, end: float | None = None) -> dict[str, Any]:
+    """Where we can actually see: H3 cells with enough aircraft (air) and with AIS reports (sea)."""
+    e = engine(request)
+    s = e.s
+    start_s, end_s = _window(e, start, end, 3600)
+    params = {"start": to_utc_naive(start_s), "end": to_utc_naive(end_s)}
+    air = e.db.rows(
+        """SELECT h3_cell FROM aircraft_positions WHERE ts >= $start AND ts < $end AND NOT coalesce(on_ground, FALSE)
+           GROUP BY h3_cell HAVING count(DISTINCT hex) >= $min""",
+        {**params, "min": s.jam_min_aircraft},
+    )
+    sea = e.db.rows(
+        """SELECT h3_cell, count(DISTINCT mmsi)::INTEGER AS ships FROM ship_positions
+           WHERE ts >= $start AND ts < $end GROUP BY h3_cell""",
+        params,
+    )
+    return {"start": start_s * 1000, "end": end_s * 1000, "air": [r["h3_cell"] for r in air],
+            "sea": [{"h3": r["h3_cell"], "ships": r["ships"]} for r in sea]}
 
 
 # --------------------------------------------------------------------------- #
@@ -238,3 +253,41 @@ async def live(ws: WebSocket) -> None:
         e.unsubscribe(q)
         with contextlib.suppress(Exception):
             await ws.close()
+
+
+# --------------------------------------------------------------------------- #
+# Ships
+# --------------------------------------------------------------------------- #
+@router.get("/api/track/ship/{mmsi}")
+def ship_track(request: Request, mmsi: int, start: float | None = None, end: float | None = None) -> dict[str, Any]:
+    """One vessel's AIS track, with anomalous positions (impossible jumps / on land) flagged."""
+    from airsky.detect.spoofing import flag_ship_track
+
+    e = engine(request)
+    start_s, end_s = _window(e, start, end, 12 * 3600)
+    rows = e.db.rows(
+        """SELECT ts, lat, lon, sog, cog, name, ship_type FROM ship_positions
+           WHERE mmsi = $mmsi AND ts >= $start AND ts <= $end ORDER BY ts""",
+        {"mmsi": mmsi, "start": to_utc_naive(start_s), "end": to_utc_naive(end_s)},
+    )
+    flags = flag_ship_track(rows, e.s)
+    points = [
+        {"ts": ms(r["ts"]), "lat": r["lat"], "lon": r["lon"], "sog": clean(r["sog"]), "flag": flags[i]}
+        for i, r in enumerate(rows)
+    ]
+    last = rows[-1] if rows else {}
+    return {"kind": "ship", "id": str(mmsi), "label": (last.get("name") or "").strip() or f"MMSI {mmsi}",
+            "type": queries.ship_type_label(last.get("ship_type")), "points": points, "first_degraded": None}
+
+
+# --------------------------------------------------------------------------- #
+# Stats
+# --------------------------------------------------------------------------- #
+@router.get("/api/stats")
+def stats(request: Request, start: float | None = None, end: float | None = None) -> dict[str, Any]:
+    """Incident counts, most-jammed areas, and activity at featured ports and airports."""
+    from airsky import stats as st
+
+    e = engine(request)
+    start_s, end_s = _window(e, start, end, 7 * 86400)
+    return st.compute(e.db, e.s, start_s, end_s)

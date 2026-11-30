@@ -233,8 +233,10 @@ class JammingTracker:
                 f"{area.level} level",
                 f"Degraded = NIC < {self.s.jam_nic_threshold} or NACp < {self.s.jam_nacp_threshold}",
             ]
-            if windows > 1:
-                reasons.append(f"Persisted for {windows} consecutive windows")
+            if existing is not None and end - existing.start_ts >= 30 * 60:
+                from airsky.incidents import fmt_duration
+
+                reasons.append(f"Persisting for {fmt_duration(end - existing.start_ts)}")
             obs = Observation(
                 type="jamming", key=key, ts=end, start_ts=start, lat=area.lat, lon=area.lon,
                 confidence=min(conf, 0.97), reasons=reasons,

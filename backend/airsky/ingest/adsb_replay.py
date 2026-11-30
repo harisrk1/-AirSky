@@ -15,7 +15,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from airsky.config import Settings
-from airsky.geo import h3_cells
+from airsky.geo import clean_callsign, h3_cells
 from airsky.store.db import AIRCRAFT_COLS, Database
 
 log = logging.getLogger("airsky.replay")
@@ -51,6 +51,7 @@ def load_file(db: Database, path: Path, s: Settings, batch_rows: int = 400_000) 
             continue
         df["h3_cell"] = h3_cells(df["lat"].to_numpy(), df["lon"].to_numpy(), s.h3_resolution)
         df["source"] = "history"
+        df["callsign"] = [clean_callsign(c) for c in df["callsign"]]
         df["ts"] = pd.to_datetime(df["ts"]).dt.tz_localize(None) if hasattr(df["ts"].dt, "tz") else df["ts"]
         total += db.insert_df("aircraft_positions", df, AIRCRAFT_COLS)
     db.set_meta(marker, total)

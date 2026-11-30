@@ -205,7 +205,7 @@ def parse_trace(raw: bytes) -> dict[str, list[Any]] | None:
             nic = det.get("nic", nic)
             nac_p = det.get("nac_p", nac_p)
             sil = det.get("sil", sil)
-            callsign = (det.get("flight") or callsign).strip()
+            callsign = "".join(ch for ch in (det.get("flight") or callsign).strip().upper() if ch.isalnum())
             squawk = det.get("squawk", squawk) or ""
             category = det.get("category", category) or ""
         lat, lon = p[1], p[2]
