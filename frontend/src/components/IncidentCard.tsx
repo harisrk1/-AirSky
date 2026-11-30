@@ -4,6 +4,15 @@ import { TZ_LABEL, fmtDateTime, fmtDuration, fmtUtc } from '../lib/format'
 import { INCIDENT_COLOR, INCIDENT_ICON, INCIDENT_LABEL } from '../lib/theme'
 import MiniMap, { type MiniTrack } from './MiniMap'
 
+interface NearShip {
+  mmsi: number
+  name: string
+  distance_km: number
+  bearing: number
+  compass: string
+  sog: number | null
+}
+
 interface Props {
   incident: Incident
   onClose: () => void
@@ -119,6 +128,38 @@ export default function IncidentCard({ incident, onClose, onSelectEntity, onSele
             </span>
           </div>
         </section>
+
+        {inc.type === 'emergency' && Array.isArray(inc.details.nearest_ships) && (
+          <section>
+            <h3 className="label mb-1.5">Nearest ships (search &amp; rescue)</h3>
+            {(inc.details.nearest_ships as NearShip[]).length === 0 ? (
+              <p className="text-[12px] text-slate-500">No ships received nearby — possible AIS coverage gap.</p>
+            ) : (
+              <table className="w-full font-mono text-[11px]">
+                <thead className="text-left text-slate-500">
+                  <tr>
+                    <th className="font-normal">Vessel</th>
+                    <th className="text-right font-normal">Distance</th>
+                    <th className="text-right font-normal">Bearing</th>
+                    <th className="text-right font-normal">Speed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(inc.details.nearest_ships as NearShip[]).map((sh) => (
+                    <tr key={sh.mmsi} className="cursor-pointer hover:bg-ink-700" onClick={() => onSelectEntity({ kind: 'ship', id: sh.mmsi, label: sh.name })}>
+                      <td className="py-0.5 text-sea">{sh.name}</td>
+                      <td className="text-right text-slate-200">{sh.distance_km.toFixed(0)} km</td>
+                      <td className="text-right text-slate-300">
+                        {sh.bearing}° {sh.compass}
+                      </td>
+                      <td className="text-right text-slate-400">{sh.sog ?? '—'} kn</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        )}
 
         {(aircraft.length > 0 || ships.length > 0) && (
           <section>

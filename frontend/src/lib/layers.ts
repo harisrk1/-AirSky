@@ -5,7 +5,7 @@
  */
 import { PathStyleExtension } from '@deck.gl/extensions'
 import { H3HexagonLayer } from '@deck.gl/geo-layers'
-import { IconLayer, PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
+import { IconLayer, LineLayer, PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
 import type { Layer } from '@deck.gl/core'
 import { polygonToCells } from 'h3-js'
 import type { Aircraft, Incident, JamCell, Ship, Track } from '../api/types'
@@ -235,10 +235,34 @@ export function trackLayers(track: Track | null): Layer[] {
 // ----------------------------------------------------------------------------
 // Incidents
 // ----------------------------------------------------------------------------
-export function incidentLayers(incidents: Incident[], selectedId: string | null, pulse: number): Layer[] {
+export function incidentLayers(
+  incidents: Incident[],
+  selectedId: string | null,
+  pulse: number,
+  all: Incident[] = incidents,
+): Layer[] {
   const color = (i: Incident, a = 255) => hexToRgba(INCIDENT_COLOR[i.type], a)
   const open = incidents.filter((i) => i.status === 'open')
+  const byId = new Map(all.map((i) => [i.id, i]))
+  const links = incidents
+    .filter((i) => i.type === 'cross_domain')
+    .flatMap((c) =>
+      c.related
+        .map((id) => byId.get(id))
+        .filter((r): r is Incident => Boolean(r) && r!.type !== 'jamming')
+        .map((r) => ({ from: [c.lon, c.lat] as [number, number], to: [r.lon, r.lat] as [number, number] })),
+    )
   return [
+    // Signature: fuchsia lines tie an air+sea confirmation to the ship / aircraft evidence
+    new LineLayer<{ from: [number, number]; to: [number, number] }>({
+      id: 'cross-links',
+      data: links,
+      getSourcePosition: (d) => d.from,
+      getTargetPosition: (d) => d.to,
+      getColor: [232, 121, 249, 150],
+      getWidth: 1.5,
+      widthUnits: 'pixels',
+    }),
     // Selected jamming / cross-domain incident: outline its cells
     new H3HexagonLayer<string>({
       id: 'incident-cells',

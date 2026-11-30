@@ -175,9 +175,9 @@ export default function MapPage() {
   const deckLayers = useMemo(
     () =>
       layers.incidents
-        ? [...baseLayers, ...incidentLayers(mapIncidents, selectedIncident?.id ?? null, pulse)]
+        ? [...baseLayers, ...incidentLayers(mapIncidents, selectedIncident?.id ?? null, pulse, incidents)]
         : baseLayers,
-    [baseLayers, layers.incidents, mapIncidents, selectedIncident, pulse],
+    [baseLayers, layers.incidents, mapIncidents, selectedIncident, pulse, incidents],
   )
 
   const hatch = useMemo(() => {

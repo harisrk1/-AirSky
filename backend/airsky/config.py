@@ -76,7 +76,9 @@ class Settings(BaseSettings):
     sim_speed: float = 1.0
     # Mock mode: how many hours of history to generate at start-up so dark-ship and
     # rendezvous incidents (which need hours of data) already exist when you open the app.
-    mock_backfill_hours: float = 8.0
+    # The scripted scenario repeats every 8 h; with 7.5 h the signature air+sea event is
+    # in progress at start-up and new incidents keep appearing live after that.
+    mock_backfill_hours: float = 7.5
     # Random seed for the synthetic generators — same seed, same world.
     mock_seed: int = 7
     # How many synthetic aircraft / ships to keep in the sky / at sea.
@@ -171,6 +173,9 @@ class Settings(BaseSettings):
     # at least this many degraded aircraft in the area, so one odd transponder
     # cannot raise an alarm on its own.
     jam_incident_min_degraded: int = 3
+    # An open incident only stays open while its area still has at least this many
+    # degraded aircraft (a single plane with old avionics cannot keep an alert alive).
+    jam_incident_keep_degraded: int = 2
     # A jamming incident closes after this many consecutive windows without it.
     jam_close_after_windows: int = 3
 
@@ -228,6 +233,13 @@ class Settings(BaseSettings):
     # in the `dark_history_hours` before they went silent...
     dark_min_prior_reports: int = 5
     dark_history_hours: float = 3.0
+    # "Regularly" also means steady: in the last hour before going quiet, no gap between
+    # reports longer than this.  Ships drifting out of receiver range get patchy first —
+    # that pattern is a coverage gap, not a transponder being switched off.
+    dark_max_prior_gap_minutes: float = 5.0
+    # A ship that was only ever heard occasionally (median gap between its reports longer
+    # than this) was at the edge of coverage all along — its silence proves nothing.
+    dark_max_typical_interval_s: float = 300.0
     # ...and only if coverage was good: at least this many OTHER ships were received
     # near the last position (same H3 cell + `dark_coverage_ring` neighbours) during
     # the silence.  Otherwise it is a coverage gap, not a dark ship.

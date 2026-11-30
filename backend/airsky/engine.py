@@ -15,9 +15,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import time
 from dataclasses import dataclass, field
-from datetime import timezone
+from datetime import UTC
 from typing import Any
 
 import pandas as pd
@@ -29,6 +30,9 @@ from airsky.detect.pipeline import DetectionPipeline
 from airsky.incidents import Incident, IncidentManager
 from airsky.ingest import adsb_replay
 from airsky.ingest.adsb_client import AdsbPoller, source_specs
+from airsky.ingest.adsb_mock import MockSky
+from airsky.ingest.ais_client import AisStreamClient
+from airsky.ingest.ais_mock import MockSea
 from airsky.store.db import AIRCRAFT_COLS, SHIP_COLS, Database
 
 log = logging.getLogger("airsky.engine")
@@ -128,6 +132,8 @@ class Engine:
                 src.set("offline", "Replay file contained no positions in the region")
                 return
             self.clock.freeze(hi)
+            if self.s.replay_synthetic_ships:
+                await asyncio.to_thread(self._replay_ships, lo, hi)
             done = float(self.db.get_meta("processed_until") or 0)
             if done < hi:
                 self.progress = {"stage": "detecting", "fraction": 0.0}
@@ -160,9 +166,21 @@ class Engine:
         await self._detect_loop()
 
     def _start_sea_live(self) -> None:
-        """Phase 3 adds the aisstream.io client here."""
-        self.sources["ais"] = SourceStatus("AIS", "sea")
-        self.sources["ais"].set("disabled", "AIS not configured yet")
+        src = self.sources["ais"] = SourceStatus("aisstream.io", "sea")
+
+        def status(state: str, detail: str) -> None:
+            src.set(state, detail)
+
+        if self.s.aisstream_api_key:
+            client = AisStreamClient(self.s, self.ingest_ships, status)
+            self._tasks.append(asyncio.create_task(client.run(), name="aisstream"))
+        elif self.s.live_mock_ships_without_key:
+            src.name, src.synthetic = "Simulated AIS", True
+            src.set("online", "No aisstream.io key — showing simulated ships")
+            sea = MockSea(time.time(), self.s.mock_seed, self.s.mock_ships, inject_events=False)
+            self._tasks.append(asyncio.create_task(self._stream_mock(None, sea), name="mock-sea"))
+        else:
+            src.set("disabled", "Set AIRSKY_AISSTREAM_API_KEY to see live ships")
 
     def _source_update(self, sid: str, state: str, detail: str, extra: dict[str, Any]) -> None:
         src = self.sources.get(sid)
@@ -173,9 +191,64 @@ class Engine:
 
     # ----------------------------------------------------------------- mock --
     async def _run_mock(self) -> None:
-        """Phase 3 adds the synthetic sky + sea generators."""
+        """Synthetic sky + sea: back-fill a few hours (so long events already exist), then stream."""
+        s = self.s
+        air = self.sources["mock_air"] = SourceStatus("Simulated ADS-B", "air", synthetic=True)
+        sea_src = self.sources["mock_sea"] = SourceStatus("Simulated AIS", "sea", synthetic=True)
+        start = time.time()
+        # Anchor the scripted 8-hour scenario so that "now" is `mock_backfill_hours` into it:
+        # with the default 7.5 h the air+sea interference event is already in progress.
+        t0 = math.floor((start - s.mock_backfill_hours * 3600) / 60) * 60
+        sky = MockSky(t0, s.mock_seed, s.mock_aircraft, inject_events=True)
+        sea = MockSea(t0, s.mock_seed, s.mock_ships, inject_events=True)
+        await asyncio.to_thread(self._reset_mock_db)
+        self.progress = {"stage": "backfill", "fraction": 0.0}
+        self.clock.freeze(start)
+        t = t0
+        while t < start:
+            b = min(start, t + 1800)
+            await asyncio.to_thread(self._generate, sky, sea, t, b)
+            t = b
+            self.progress = {"stage": "backfill", "fraction": round(0.5 * (t - t0) / (start - t0), 3)}
+
+        def prog(f: float) -> None:
+            self.progress = {"stage": "backfill", "fraction": round(0.5 + 0.5 * f, 3)}
+
+        await asyncio.to_thread(self.pipeline.run_range, t0, start, prog)
+        self.db.set_meta("mock_t0", t0)
+        air.set("online", f"{s.mock_aircraft} synthetic flights · scripted events")
+        sea_src.set("online", f"{len(sea.ships)} synthetic vessels · scripted events")
+        # from here on the simulated clock runs (sim_speed× real time)
+        self.clock = Clock(start_sim=start, speed=s.sim_speed)
         self.progress = {"stage": "ready", "fraction": 1.0}
+        self.broadcast({"type": "status", "status": self.status()})
+        self._tasks.append(asyncio.create_task(self._stream_mock(sky, sea, start), name="mock-stream"))
         await self._detect_loop()
+
+    def _reset_mock_db(self) -> None:
+        for table in ("aircraft_positions", "ship_positions", "jamming_cells", "incidents", "meta"):
+            self.db.execute(f"DELETE FROM {table}")
+        self.manager.open.clear()
+        self.manager.recent.clear()
+        self.pipeline.last_run = None
+
+    def _generate(self, sky: MockSky | None, sea: MockSea | None, a: float, b: float) -> None:
+        if sky is not None:
+            self.db.insert_df("aircraft_positions", sky.reports(a, b, self.s.h3_resolution, self.s.bbox), AIRCRAFT_COLS)
+        if sea is not None:
+            self.db.insert_df("ship_positions", sea.reports(a, b, self.s.h3_resolution, self.s.bbox), SHIP_COLS)
+
+    async def _stream_mock(self, sky: MockSky | None, sea: MockSea | None, since: float | None = None) -> None:
+        """Keep generating synthetic reports as the (simulated) clock advances."""
+        last = since if since is not None else self.now()
+        while True:
+            await asyncio.sleep(self.s.tick_seconds / max(self.clock.speed, 1e-6))
+            now = self.now()
+            try:
+                await asyncio.to_thread(self._generate, sky, sea, last, now)
+                last = now
+            except Exception:
+                log.exception("mock generation failed")
 
     # --------------------------------------------------------------- shared --
     async def ingest_aircraft(self, df: pd.DataFrame) -> None:
@@ -257,6 +330,19 @@ class Engine:
                             pass
         return flags
 
+    def _replay_ships(self, lo: float, hi: float) -> None:
+        """No free historical AIS exists, so replay days get SIMULATED ships (with no injected events)."""
+        src = self.sources["mock_sea"] = SourceStatus("Simulated AIS", "sea", synthetic=True)
+        if not self.db.get_meta("replay_ships"):
+            sea = MockSea(lo, self.s.mock_seed, self.s.mock_ships, inject_events=False)
+            t = lo
+            while t < hi:
+                self.db.insert_df("ship_positions", sea.reports(t, min(hi, t + 3600), self.s.h3_resolution,
+                                                                self.s.bbox), SHIP_COLS)
+                t += 3600
+            self.db.set_meta("replay_ships", "1")
+        src.set("online", "No free historical AIS exists — ships in replay mode are simulated, without events")
+
     # ------------------------------------------------------------- queries --
     def data_range(self) -> tuple[float | None, float | None]:
         r = self.db.rows("""
@@ -264,7 +350,8 @@ class Engine:
                 SELECT min(ts) t0, max(ts) t1 FROM aircraft_positions
                 UNION ALL SELECT min(ts), max(ts) FROM ship_positions)
         """)[0]
-        to_s = (lambda d: d.replace(tzinfo=timezone.utc).timestamp() if d is not None else None)
+        def to_s(d):
+            return (d.replace(tzinfo=UTC).timestamp() if d is not None else None)
         return to_s(r["lo"]), to_s(r["hi"])
 
     def now(self) -> float:

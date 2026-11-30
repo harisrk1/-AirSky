@@ -25,15 +25,23 @@ const FILTERS: { key: Filter; label: string }[] = [
 export default function AlertFeed({ incidents, cursor, selectedId, onSelect, collapsed, onCollapse }: Props) {
   const [filter, setFilter] = useState<Filter>('all')
 
+  // Incidents that are part of an "air & sea" confirmation are folded under it.
+  const linked = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const i of incidents) if (i.type === 'cross_domain') for (const r of i.related) m.set(r, (m.get(r) ?? 0) + 1)
+    return m
+  }, [incidents])
+
   const visible = useMemo(() => {
     const at = cursor ?? Infinity
     return incidents
       .filter((i) => i.start <= at)
+      .filter((i) => filter !== 'all' || !linked.has(i.id))
       .filter((i) =>
         filter === 'all' ? true : filter === 'cross' ? i.type === 'cross_domain' : i.domain === filter || i.domain === 'both',
       )
       .sort((a, b) => b.start - a.start)
-  }, [incidents, cursor, filter])
+  }, [incidents, cursor, filter, linked])
 
   const activeCount = visible.filter((i) => cursor !== null && i.start <= cursor && i.end >= cursor - 10 * 60_000).length
 
@@ -123,8 +131,11 @@ function AlertItem({ i, active, selected, onClick }: { i: Incident; active: bool
           <span className="font-mono text-[9px] text-slate-400">{Math.round(i.confidence * 100)}%</span>
         </div>
         {cross && (
-          <div className="mt-1.5 inline-flex items-center gap-1 rounded border border-cross/50 bg-cross/10 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-cross">
-            ◆ CONFIRMED BY AIR &amp; SEA
+          <div className="mt-1.5 flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded border border-cross/50 bg-cross/10 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-cross">
+              ◆ CONFIRMED BY AIR &amp; SEA
+            </span>
+            <span className="font-mono text-[9px] text-slate-500">+{i.related.length} linked</span>
           </div>
         )}
       </button>

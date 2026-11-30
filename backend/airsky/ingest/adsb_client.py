@@ -24,7 +24,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -128,7 +128,7 @@ def parse_v2(payload: dict[str, Any], source: str, s: Settings) -> pd.DataFrame:
         alt = ac.get("alt_baro")
         ground = alt == "ground"
         rows.append({
-            "ts": datetime.fromtimestamp(now_ms / 1000 - seen_pos, tz=timezone.utc).replace(tzinfo=None),
+            "ts": datetime.fromtimestamp(now_ms / 1000 - seen_pos, tz=UTC).replace(tzinfo=None),
             "hex": str(ac.get("hex", "")).lower().lstrip("~"),
             "callsign": clean_callsign(ac.get("flight")),
             "aircraft_type": ac.get("t") or "",

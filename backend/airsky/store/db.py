@@ -16,7 +16,7 @@ import json
 import logging
 import threading
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -116,8 +116,8 @@ JAM_COLS = ["window_start", "window_end", "h3_cell", "total_aircraft", "degraded
 def to_utc_naive(t: float | datetime) -> datetime:
     """Epoch seconds (or aware datetime) → naive UTC datetime, as DuckDB TIMESTAMP expects."""
     if isinstance(t, datetime):
-        return t.astimezone(timezone.utc).replace(tzinfo=None) if t.tzinfo else t
-    return datetime.fromtimestamp(float(t), tz=timezone.utc).replace(tzinfo=None)
+        return t.astimezone(UTC).replace(tzinfo=None) if t.tzinfo else t
+    return datetime.fromtimestamp(float(t), tz=UTC).replace(tzinfo=None)
 
 
 class Database:

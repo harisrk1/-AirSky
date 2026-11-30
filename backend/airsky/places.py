@@ -234,4 +234,4 @@ def short_area(lat: float, lon: float) -> str:
         c = country_at(lat, lon) or "Land"
         return "UAE" if c == "United Arab Emirates" else c
     s = sea_area(lat, lon)
-    return s[4:] if s.startswith("the ") else s
+    return s.removeprefix("the ")

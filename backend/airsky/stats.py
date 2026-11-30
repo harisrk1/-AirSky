@@ -8,8 +8,8 @@ from typing import Any
 import h3
 
 from airsky import places
-from airsky.store.db import Database, to_utc_naive
 from airsky.config import Settings
+from airsky.store.db import Database, to_utc_naive
 
 
 def incident_counts(db: Database, start: float, end: float) -> dict[str, int]:

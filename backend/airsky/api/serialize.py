@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from airsky.incidents import TYPE_LABEL
@@ -15,7 +15,7 @@ def ms(v: Any) -> float | None:
     if v is None:
         return None
     if isinstance(v, datetime):
-        return (v.replace(tzinfo=timezone.utc) if v.tzinfo is None else v).timestamp() * 1000
+        return (v.replace(tzinfo=UTC) if v.tzinfo is None else v).timestamp() * 1000
     return float(v) * 1000
 
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pandas as pd
 import pytest
@@ -12,7 +12,7 @@ from airsky.config import Settings
 from airsky.geo import h3_cells
 from airsky.store.db import AIRCRAFT_COLS, SHIP_COLS, Database
 
-T0 = datetime(2025, 6, 17, 12, 0, tzinfo=timezone.utc).timestamp()
+T0 = datetime(2025, 6, 17, 12, 0, tzinfo=UTC).timestamp()
 
 
 @pytest.fixture
@@ -28,7 +28,7 @@ def db(settings: Settings) -> Iterator[Database]:
 
 
 def ts(seconds_after_t0: float) -> datetime:
-    return datetime.fromtimestamp(T0 + seconds_after_t0, tz=timezone.utc).replace(tzinfo=None)
+    return datetime.fromtimestamp(T0 + seconds_after_t0, tz=UTC).replace(tzinfo=None)
 
 
 def add_aircraft(db: Database, rows: list[dict[str, object]], res: int = 4) -> None:

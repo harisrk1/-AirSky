@@ -157,6 +157,25 @@ def match_area(area: JamArea, candidates: dict[str, set[str]]) -> str | None:
     return best
 
 
+def area_counts(db: Database, cells: set[str], start: float, end: float, s: Settings) -> tuple[int, int]:
+    """(unique aircraft, unique degraded aircraft) over a whole area — a plane crossing several
+    cells is counted once here, unlike the per-cell map counts."""
+    r = db.rows(
+        """
+        WITH per AS (
+            SELECT hex, avg(CASE WHEN nic < $nic OR nac_p < $nacp THEN 1.0 ELSE 0.0 END) AS bad
+            FROM aircraft_positions
+            WHERE ts >= $start AND ts < $end AND src_type = 'adsb_icao' AND NOT coalesce(on_ground, FALSE)
+              AND nic IS NOT NULL AND nac_p IS NOT NULL AND list_contains($cells, h3_cell)
+            GROUP BY hex)
+        SELECT count(*) AS total, count(*) FILTER (WHERE bad >= $share) AS degraded FROM per
+        """,
+        {"start": to_utc_naive(start), "end": to_utc_naive(end), "cells": sorted(cells),
+         "nic": s.jam_nic_threshold, "nacp": s.jam_nacp_threshold, "share": s.jam_aircraft_degraded_share},
+    )[0]
+    return int(r["total"] or 0), int(r["degraded"] or 0)
+
+
 def degraded_aircraft(db: Database, cells: set[str], start: float, end: float, s: Settings,
                       limit: int = 30) -> list[dict[str, object]]:
     """The aircraft that were degraded inside `cells` during the window (for incident cards)."""
@@ -189,7 +208,7 @@ def degraded_aircraft(db: Database, cells: set[str], start: float, end: float, s
 class JammingTracker:
     """Turns successive windows of cells into open/closed jamming incidents."""
 
-    def __init__(self, manager: "IncidentManager", s: Settings) -> None:  # noqa: F821
+    def __init__(self, manager: IncidentManager, s: Settings) -> None:  # noqa: F821
         self.m = manager
         self.s = s
         self.misses: dict[str, int] = {}
@@ -199,7 +218,11 @@ class JammingTracker:
 
         from airsky.incidents import Observation
 
-        areas = hot_areas(cells)
+        areas = []
+        for a in hot_areas(cells):
+            a.total, a.degraded = area_counts(db, a.cells, start, end, self.s)  # unique aircraft
+            if a.degraded >= self.s.jam_incident_keep_degraded:
+                areas.append(a)
         open_incs = {i.key: set(i.details.get("current_cells", i.cells)) for i in self.m.open_of_type("jamming")}
         matched: set[str] = set()
         for area in sorted(areas, key=lambda a: -a.degraded):
@@ -229,8 +252,8 @@ class JammingTracker:
                     + 0.1 * min(windows / 4, 1.0))
             reasons = [
                 f"{area.degraded} of {area.total} aircraft reported degraded GPS ({ratio:.0%})",
-                f"{len(area.cells)} adjacent map cell{'s' if len(area.cells) != 1 else ''} at "
-                f"{area.level} level",
+                (f"{len(area.cells)} adjacent map cell{'s' if len(area.cells) != 1 else ''} at "
+                f"{area.level} level"),
                 f"Degraded = NIC < {self.s.jam_nic_threshold} or NACp < {self.s.jam_nacp_threshold}",
             ]
             if existing is not None and end - existing.start_ts >= 30 * 60:

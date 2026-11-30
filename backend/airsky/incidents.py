@@ -15,7 +15,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any, Literal
 
 import h3
@@ -126,7 +126,7 @@ def fmt_span(start: float, end: float, s: Settings, is_open: bool) -> str:
 
 
 def fmt_duration(seconds: float) -> str:
-    m = int(round(seconds / 60))
+    m = round(seconds / 60)
     if m < 60:
         return f"{m} min"
     h, m = divmod(m, 60)
@@ -159,8 +159,14 @@ def summarize(inc: Incident, s: Settings) -> tuple[str, str]:
         return title, text + sim
 
     if inc.type == "spoof_air":
-        cs = d.get("callsign") or d.get("hex", "unknown aircraft")
-        title = f"Aircraft position jump — {cs}"
+        n_air = sum(1 for e in inc.entities if e.get("kind") == "aircraft")
+        ent = next((e for e in inc.entities if e.get("kind") == "aircraft"), {})
+        cs = d.get("callsign") or ent.get("label") or d.get("hex") or "unknown aircraft"
+        if n_air > 1:
+            cs = f"{n_air} aircraft"
+            title = f"Aircraft GPS spoofing — {n_air} aircraft at one false spot"
+        else:
+            title = f"Aircraft position jump — {cs}"
         parts = []
         if d.get("max_jump_nm"):
             parts.append(f"its reported position jumped {d['max_jump_nm']:,.0f} nm "
@@ -170,11 +176,24 @@ def summarize(inc: Incident, s: Settings) -> tuple[str, str]:
                          "integrity was low")
         if d.get("cluster_size", 0) >= s.air_spoof_cluster_min_aircraft:
             parts.append(f"{d['cluster_size']} aircraft jumped to the same false location")
-        text = f"{cs} {where} {span}: " + "; ".join(parts) + ". This is a typical sign of GPS spoofing."
+        text = (f"{cs} {where} {span}: " + "; ".join(parts) + ". This is a typical sign of GPS spoofing."
+                if n_air <= 1 else
+                f"{n_air} aircraft {where} {span} suddenly reported positions at the same false location "
+                f"(jumps of up to {d.get('max_jump_nm', 0):,.0f} nm) with GPS integrity near zero — a strong "
+                f"sign of GPS spoofing.")
         return title, text + sim
 
     if inc.type == "spoof_sea":
-        name = d.get("name") or f"MMSI {d.get('mmsi')}"
+        n_ships = sum(1 for e in inc.entities if e.get("kind") == "ship")
+        if n_ships > 1:
+            title = f"Ship position spoofing — {n_ships} ships at one false spot"
+            text = (f"{n_ships} ships {where} {span} reported positions at the same false location"
+                    + (f", {d.get('inland_km', 0):,.0f} km inland" if d.get("on_land") else "")
+                    + f" (jumps of up to {d.get('max_jump_nm', 0):,.0f} nm). Their real positions were at sea — a "
+                    "classic GPS-spoofing pattern.")
+            return title, text + sim
+        ent = next((e for e in inc.entities if e.get("kind") == "ship"), {})
+        name = d.get("name") or ent.get("label") or f"MMSI {d.get('mmsi') or ent.get('id')}"
         title = f"Ship position spoofing — {name}"
         parts = []
         if d.get("max_jump_nm"):
@@ -261,9 +280,9 @@ class IncidentManager:
         for r in self.db.rows("SELECT * FROM incidents WHERE status = 'open'"):
             inc = Incident(
                 id=r["id"], type=r["type"], domain=r["domain"], status="open",
-                start_ts=r["start_ts"].replace(tzinfo=timezone.utc).timestamp(),
-                end_ts=r["end_ts"].replace(tzinfo=timezone.utc).timestamp(),
-                updated_ts=r["updated_ts"].replace(tzinfo=timezone.utc).timestamp(),
+                start_ts=r["start_ts"].replace(tzinfo=UTC).timestamp(),
+                end_ts=r["end_ts"].replace(tzinfo=UTC).timestamp(),
+                updated_ts=r["updated_ts"].replace(tzinfo=UTC).timestamp(),
                 lat=r["lat"], lon=r["lon"], h3_cell=r["h3_cell"], confidence=r["confidence"],
                 reasons=json.loads(r["reasons_json"] or "[]"), entities=json.loads(r["entities_json"] or "[]"),
                 cells=json.loads(r["cells_json"] or "[]"), related=json.loads(r["related_json"] or "[]"),
@@ -319,9 +338,12 @@ class IncidentManager:
         if inc.type in ("jamming", "rendezvous", "emergency", "cross_domain"):
             inc.lat, inc.lon = obs.lat, obs.lon
             inc.h3_cell = h3.latlng_to_cell(obs.lat, obs.lon, self.s.h3_resolution)
-        seen = set(inc.reasons)
-        inc.reasons = (inc.reasons + [r for r in obs.reasons if r not in seen])[-8:] if inc.type != "jamming" \
-            else list(obs.reasons)
+        # newest wording wins for each kind of reason ("Position jumped …", "Overlap in time …")
+        def kind(r):
+            return " ".join(r.split()[:2])
+        merged = {kind(r): r for r in inc.reasons}
+        merged.update({kind(r): r for r in obs.reasons})
+        inc.reasons = list(merged.values())[-8:]
         by_id = {(e.get("kind"), str(e.get("id"))): e for e in inc.entities}
         for e in obs.entities:
             by_id[(e.get("kind"), str(e.get("id")))] = {**by_id.get((e.get("kind"), str(e.get("id"))), {}), **e}
