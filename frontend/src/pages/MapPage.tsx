@@ -16,6 +16,7 @@ import IncidentCard from '../components/IncidentCard'
 import LayerPanel, { type LayerKey, type LayerState } from '../components/LayerPanel'
 import MapView, { type MapHandle } from '../components/MapView'
 import StatsPanel from '../components/StatsPanel'
+import StatusOverlay from '../components/StatusOverlay'
 import Timeline from '../components/Timeline'
 import TopBar from '../components/TopBar'
 import { useFetch } from '../hooks/useFetch'
@@ -46,7 +47,7 @@ export default function MapPage() {
   const mapRef = useRef<MapHandle>(null)
   const [layers, setLayers] = useState<LayerState>({ sky: true, sea: true, jamming: true, incidents: true, coverage: false })
   const [jamWindow, setJamWindow] = useState<'15m' | '24h'>('15m')
-  const [leftCollapsed, setLeftCollapsed] = useState(false)
+  const [leftCollapsed, setLeftCollapsed] = useState(() => window.innerWidth < 640)
   const [feedCollapsed, setFeedCollapsed] = useState(() => window.innerWidth < 640)
   const [selection, setSelection] = useState<Selection>(null)
   const [statsOpen, setStatsOpen] = useState(false)
@@ -273,7 +274,7 @@ export default function MapPage() {
       </div>
 
       {/* Left column: layers + stats */}
-      <div className="pointer-events-none absolute bottom-24 left-2 top-[68px] z-10 flex flex-col gap-2 sm:left-3 sm:top-[76px]">
+      <div className="pointer-events-none absolute bottom-24 left-2 top-[124px] z-10 flex flex-col gap-2 sm:left-3 sm:top-[76px]">
         <LayerPanel
           layers={layers}
           onToggle={toggle}
@@ -300,7 +301,7 @@ export default function MapPage() {
       </div>
 
       {/* Right column: alert feed, with the incident card / detail panel beside it */}
-      <div className="pointer-events-none absolute bottom-24 right-2 top-[68px] z-10 flex flex-col-reverse items-end gap-2 sm:right-3 sm:top-[76px] lg:flex-row lg:items-start">
+      <div className="pointer-events-none absolute bottom-24 right-2 top-[124px] z-10 flex flex-col-reverse items-end gap-2 sm:right-3 sm:top-[76px] lg:flex-row lg:items-start">
         {(selectedIncident || showDetail) && (
           <div className="pointer-events-none flex max-h-[60vh] w-[calc(100vw-1rem)] sm:w-auto lg:max-h-full">
             {selectedIncident && (
@@ -336,6 +337,8 @@ export default function MapPage() {
           />
         </div>
       </div>
+
+      <StatusOverlay status={status} offline={offline} />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-2 sm:p-3">
         <Timeline tl={tl} mode={status?.mode} incidents={incidents} onPickIncident={selectIncident} />

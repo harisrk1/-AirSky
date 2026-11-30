@@ -109,10 +109,15 @@ def build(db: Database, s: Settings, end: float, data_start: float | None, mode:
     for t, word in (("spoof_sea", "ship spoofing incident"), ("dark_ship", "dark ship"), ("rendezvous", "at-sea rendezvous")):
         if counts.get(t):
             sea_bits.append(f"{counts[t]} {word}{'s' if counts[t] != 1 else ''}")
-    findings.append(
-        "At sea: " + (", ".join(sea_bits) + "." if sea_bits else "no maritime anomalies were detected.")
-        + " Offshore AIS coverage is limited to ~40 nm from coastal receivers, so the open ocean is largely unobserved."
-    )
+    if mode == "replay" or (mode == "live" and not s.aisstream_api_key):
+        findings.append("At sea: no real AIS data in this period (ships shown on the map are simulated), so "
+                        "maritime detections are switched off.")
+    else:
+        findings.append(
+            "At sea: " + (", ".join(sea_bits) + "." if sea_bits else "no maritime anomalies were detected.")
+            + " Offshore AIS coverage is limited to ~40 nm from coastal receivers, so the open ocean is largely "
+            "unobserved."
+        )
     if counts.get("spoof_air"):
         findings.append(f"{counts['spoof_air']} aircraft spoofing incident(s): reported positions jumped impossibly or "
                         "GPS and barometric altitude disagreed while GPS integrity was low.")

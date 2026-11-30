@@ -4,7 +4,7 @@ DuckDB storage.
 DuckDB is an in-process analytical database (think "SQLite for analytics"):
 no server to run, very fast GROUP BYs over millions of positions, and it can
 read Parquet files directly.  AIRSKY keeps everything in one file,
-`data/airsky.duckdb`.
+`data/airsky_<mode>.duckdb` (one file per mode, so real and simulated data never mix).
 
 All timestamps are stored as UTC `TIMESTAMP`s.  The API converts them to epoch
 milliseconds and the UI shows them in Pakistan time (PKT, UTC+5).

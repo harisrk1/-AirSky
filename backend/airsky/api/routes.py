@@ -104,9 +104,10 @@ def aircraft_track(
             "nac_p": clean(r["nac_p"]), "squawk": r["squawk"] or "", "degraded": bool(bad),
         })
     last = rows[-1] if rows else {}
+    callsign = (last.get("callsign") or "").strip()
     return {
-        "hex": hex_id.lower(), "callsign": (last.get("callsign") or "").strip(), "type": last.get("aircraft_type") or "",
-        "points": points, "first_degraded": first_bad,
+        "kind": "aircraft", "id": hex_id.lower(), "label": callsign or hex_id.upper(), "hex": hex_id.lower(),
+        "callsign": callsign, "type": last.get("aircraft_type") or "", "points": points, "first_degraded": first_bad,
     }
 
 

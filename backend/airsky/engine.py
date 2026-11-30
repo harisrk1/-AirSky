@@ -79,7 +79,9 @@ class Engine:
         self.s = s
         self.db = Database(s.db_path)
         self.manager = IncidentManager(self.db, s, synthetic=(s.mode == "mock"))
-        self.pipeline = DetectionPipeline(self.db, s, self.manager)
+        # Sea alerts only from real AIS (live with a key) or from the scripted mock world.
+        sea_alerts = s.mode == "mock" or (s.mode == "live" and bool(s.aisstream_api_key))
+        self.pipeline = DetectionPipeline(self.db, s, self.manager, sea_enabled=sea_alerts)
         self.clock = Clock(speed=s.sim_speed if s.mode == "mock" else 1.0)
         self.sources: dict[str, SourceStatus] = {}
         self.progress: dict[str, Any] = {"stage": "starting", "fraction": 0.0}

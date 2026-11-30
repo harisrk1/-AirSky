@@ -165,15 +165,17 @@ def summarize(inc: Incident, s: Settings) -> tuple[str, str]:
         if n_air > 1:
             cs = f"{n_air} aircraft"
             title = f"Aircraft GPS spoofing — {n_air} aircraft at one false spot"
-        else:
+        elif d.get("max_jump_nm"):
             title = f"Aircraft position jump — {cs}"
+        else:
+            title = f"Aircraft GPS altitude anomaly — {cs}"
         parts = []
         if d.get("max_jump_nm"):
             parts.append(f"its reported position jumped {d['max_jump_nm']:,.0f} nm "
                          f"(implied {d.get('max_speed_kt', 0):,.0f} kt)")
         if d.get("max_alt_diff_ft"):
-            parts.append(f"GPS and barometric altitude disagreed by {d['max_alt_diff_ft']:,.0f} ft while GPS "
-                         "integrity was low")
+            parts.append(f"its GPS altitude shifted {d['max_alt_diff_ft']:,.0f} ft from its normal offset to "
+                         "barometric altitude while GPS integrity was low")
         if d.get("cluster_size", 0) >= s.air_spoof_cluster_min_aircraft:
             parts.append(f"{d['cluster_size']} aircraft jumped to the same false location")
         text = (f"{cs} {where} {span}: " + "; ".join(parts) + ". This is a typical sign of GPS spoofing."
@@ -339,8 +341,9 @@ class IncidentManager:
             inc.lat, inc.lon = obs.lat, obs.lon
             inc.h3_cell = h3.latlng_to_cell(obs.lat, obs.lon, self.s.h3_resolution)
         # newest wording wins for each kind of reason ("Position jumped …", "Overlap in time …")
-        def kind(r):
-            return " ".join(r.split()[:2])
+        def kind(r: str) -> str:
+            # "13 adjacent map cells at …" and "7 adjacent map cells at …" are the same kind of reason
+            return " ".join([w for w in r.split() if not any(ch.isdigit() for ch in w)][:3])
         merged = {kind(r): r for r in inc.reasons}
         merged.update({kind(r): r for r in obs.reasons})
         inc.reasons = list(merged.values())[-8:]

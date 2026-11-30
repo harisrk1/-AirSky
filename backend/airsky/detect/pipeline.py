@@ -28,7 +28,10 @@ log = logging.getLogger("airsky.pipeline")
 
 
 class DetectionPipeline:
-    def __init__(self, db: Database, s: Settings, manager: IncidentManager) -> None:
+    def __init__(self, db: Database, s: Settings, manager: IncidentManager, sea_enabled: bool = True) -> None:
+        # sea_enabled=False when the ships are only simulated background (replay mode, or live
+        # without an AIS key): we never raise alerts about vessels that don't exist.
+        self.sea_enabled = sea_enabled
         self.db = db
         self.s = s
         self.m = manager
@@ -81,12 +84,13 @@ class DetectionPipeline:
         air = self._air(since - 10 * 60, t)
         found += self._safe("spoof_air", lambda: spoofing.detect_air(air, s, since))
         found += self._safe("emergency", lambda: emergency.detect(air, self._latest_ships(t), s, since))
-        # 6.3 ship spoofing
-        sea = self._sea(since - 60 * 60, t)
-        found += self._safe("spoof_sea", lambda: spoofing.detect_sea(sea, s, since))
-        # 6.5 dark ships, 6.6 rendezvous
-        found += self._safe("dark_ship", lambda: dark_ships.detect(self.db, s, t, self.m))
-        found += self._safe("rendezvous", lambda: rendezvous.detect(self.db, s, t))
+        if self.sea_enabled:
+            # 6.3 ship spoofing
+            sea = self._sea(since - 60 * 60, t)
+            found += self._safe("spoof_sea", lambda: spoofing.detect_sea(sea, s, since))
+            # 6.5 dark ships, 6.6 rendezvous
+            found += self._safe("dark_ship", lambda: dark_ships.detect(self.db, s, t, self.m))
+            found += self._safe("rendezvous", lambda: rendezvous.detect(self.db, s, t))
         for o in sorted(found, key=lambda o: o.ts):
             self._regroup(o)
             self.m.observe(o, t)

@@ -188,9 +188,10 @@ class Settings(BaseSettings):
     air_spoof_max_speed_kt: float = 1200.0
     # Ignore tiny jumps (decoder noise / timestamp jitter) shorter than this.
     air_spoof_min_jump_nm: float = 5.0
-    # GPS (geometric) altitude and pressure (barometric) altitude normally differ by a
-    # few hundred feet — up to ~2,000 ft at cruise on very hot/cold days.  A bigger
-    # difference *combined with* low NIC suggests the GPS solution is being faked.
+    # GPS (geometric) and pressure (barometric) altitude differ by a steady, weather-dependent
+    # offset — often 2,000+ ft at cruise on a hot Gulf summer day (seen in the real 17 June 2025
+    # data).  So AIRSKY learns each aircraft's own normal offset from its good-NIC reports and
+    # flags a CHANGE of more than this many feet, combined with low NIC.
     air_spoof_alt_diff_ft: float = 1500.0
     air_spoof_alt_requires_low_nic: bool = True
     # "Many aircraft snapping to the same false spot": this many aircraft whose jump

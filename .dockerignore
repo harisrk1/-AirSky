@@ -1,0 +1,12 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+frontend/dist
+data/*
+!data/samples
+!data/README.md
+.git
+.env
+docs/screenshots

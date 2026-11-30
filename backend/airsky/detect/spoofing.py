@@ -66,11 +66,22 @@ def detect_air(df: pd.DataFrame, s: Settings, since: float) -> list[Observation]
     p = _pairs(df, "hex")
     jumps = p[(p["speed_kt"] > s.air_spoof_max_speed_kt) & (p["dist_nm"] > s.air_spoof_min_jump_nm) & (p["t"] > since)]
 
-    new = df[df["t"] > since]
-    low_nic = new["nic"].notna() & (new["nic"] < s.jam_nic_threshold)
-    alt_ok = new["alt_geom"].notna() & new["alt_baro"].notna()
-    diff = (new["alt_geom"] - new["alt_baro"]).abs()
-    altbad = new[alt_ok & (diff > s.air_spoof_alt_diff_ft) & (low_nic | (not s.air_spoof_alt_requires_low_nic))]
+    # Altitude check: GPS-minus-baro altitude normally sits at a steady, aircraft-specific offset
+    # (it can be 2,000+ ft on a hot day). Spoofing shows up as a sudden CHANGE of that offset while
+    # GPS integrity is low — so compare against the aircraft's own baseline from good-NIC reports.
+    d = df.assign(offset=df["alt_geom"] - df["alt_baro"])
+    good = d[d["nic"].notna() & (d["nic"] >= s.jam_nic_threshold) & d["offset"].notna()]
+    base = good.groupby("hex")["offset"].agg(["median", "count"])
+    base = base[base["count"] >= 3]["median"]
+    new = d[(d["t"] > since) & d["offset"].notna() & d["hex"].isin(base.index)].copy()
+    if new.empty:
+        altbad = new.assign(shift=pd.Series(dtype=float))
+    else:
+        new["shift"] = (new["offset"].astype(float) - new["hex"].map(base).astype(float)).abs()
+        low_nic = new["nic"].notna() & (new["nic"] < s.jam_nic_threshold)
+        altbad = new[(new["shift"] > s.air_spoof_alt_diff_ft) & (low_nic | (not s.air_spoof_alt_requires_low_nic))]
+        # a single odd altitude report is noise — it must persist for at least two reports
+        altbad = altbad[altbad.groupby("hex")["hex"].transform("size") >= 2]
 
     if jumps.empty and altbad.empty:
         return []
@@ -115,9 +126,10 @@ def detect_air(df: pd.DataFrame, s: Settings, since: float) -> list[Observation]
             lat, lon = float(last["lat"]), float(last["lon"])
             conf = 0.4
         if not a.empty:
-            mx = float((a["alt_geom"] - a["alt_baro"]).abs().max())
+            mx = float(a["shift"].max())
             details["max_alt_diff_ft"] = round(mx)
-            reasons.append(f"GPS altitude differed from barometric altitude by {mx:,.0f} ft with low NIC")
+            reasons.append(f"GPS altitude moved {mx:,.0f} ft away from its normal offset to barometric altitude "
+                           "while GPS integrity was low")
             conf += 0.15
         if hex_id in group_key:
             details["grouped"] = True

@@ -1,0 +1,21 @@
+# One command:  docker compose up --build   then open http://localhost:8000
+# Mode and keys come from your shell or a .env file next to this file, e.g.
+#   AIRSKY_MODE=replay docker compose up
+services:
+  airsky:
+    build: .
+    image: airsky:latest
+    ports:
+      - "8000:8000"
+    environment:
+      AIRSKY_MODE: ${AIRSKY_MODE:-mock}
+      AIRSKY_SIM_SPEED: ${AIRSKY_SIM_SPEED:-1}
+      AIRSKY_ADSBLOL_API_KEY: ${AIRSKY_ADSBLOL_API_KEY:-}
+      AIRSKY_AISSTREAM_API_KEY: ${AIRSKY_AISSTREAM_API_KEY:-}
+    volumes:
+      # database + downloaded history survive restarts (pre-filled with the committed sample)
+      - airsky-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  airsky-data:

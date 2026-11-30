@@ -32,7 +32,7 @@ from shapely.ops import unary_union
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from airsky.config import get_settings  # noqa: E402
+from airsky.config import get_settings
 
 OUT = ROOT / "backend" / "airsky" / "static_data"
 WORLD_ATLAS = "https://registry.npmjs.org/world-atlas/-/world-atlas-2.0.2.tgz"

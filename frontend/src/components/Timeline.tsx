@@ -105,7 +105,11 @@ export default function Timeline({ tl, mode, incidents, onPickIncident }: Props)
             onChange={(e) => tl.setCursor(Number(e.target.value))}
             aria-label="Time"
           />
-          <div className="relative mt-1 h-3">
+          <div className="mt-1 flex justify-between font-mono text-[9px] text-slate-500 sm:hidden">
+            <span>{fmtTime(a)}</span>
+            <span>{fmtTime(b)}</span>
+          </div>
+          <div className="relative mt-1 hidden h-3 sm:block">
             {hourMarks.map((m) => (
               <span
                 key={m.left}

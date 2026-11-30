@@ -35,7 +35,7 @@ import sys
 import tarfile
 import time
 from collections.abc import Iterator
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -46,7 +46,7 @@ import pyarrow.parquet as pq
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from airsky.config import get_settings  # noqa: E402
+from airsky.config import get_settings
 
 RELEASE_URL = (
     "https://github.com/adsblol/globe_history_{year}/releases/download/"
@@ -272,7 +272,7 @@ def main() -> None:
             writer.write_table(pa.table(buffer, schema=SCHEMA))
             buffer = {name: [] for name in SCHEMA.names}
 
-    day_start = datetime(day.year, day.month, day.day, tzinfo=timezone.utc).timestamp()
+    day_start = datetime(day.year, day.month, day.day, tzinfo=UTC).timestamp()
     with mp.Pool(args.workers, initializer=_init_worker, initargs=(s.bbox, (day_start, day_start + 86400))) as pool:
         for cols in pool.imap_unordered(parse_trace, iter_traces(parts), chunksize=64):
             seen += 1
@@ -297,7 +297,7 @@ def main() -> None:
         for p in parts:
             p.unlink()
         print(f"Deleted raw parts in {raw_dir}")
-    stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    stamp = datetime.now(UTC).isoformat(timespec="seconds")
     (out.parent / f"adsb_{day.isoformat()}.txt").write_text(
         f"Source: adsb.lol globe_history_{day.year} v{day:%Y.%m.%d}-planes-readsb-prod-0\n"
         f"Licence: ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/)\n"

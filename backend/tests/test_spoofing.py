@@ -39,11 +39,24 @@ def test_air_impossible_jump(settings: Settings) -> None:
     assert o.confidence >= 0.65  # jump + low NIC
 
 
-def test_air_altitude_mismatch_needs_low_nic(settings: Settings) -> None:
-    ok = [{"t": 15 * k, "hex": "b1", "lat": 24.0, "lon": 60 + 0.03 * k, "alt_geom": 38000} for k in range(3)]
-    assert spoofing.detect_air(air(ok), settings, since=T0) == []  # big diff but healthy NIC → normal (hot day)
-    bad = [{**r, "nic": 3} for r in ok]
-    obs = spoofing.detect_air(air(bad), settings, since=T0)
+def test_air_single_altitude_glitch_ignored(settings: Settings) -> None:
+    hot = [{"t": 15 * k, "hex": "b2", "lat": 24.0, "lon": 60 + 0.03 * k, "alt_geom": 35400} for k in range(6)]
+    one = hot + [{"t": 90, "hex": "b2", "lat": 24.0, "lon": 60.2, "alt_geom": 39400, "nic": 2}]
+    assert spoofing.detect_air(air(one), settings, since=T0 + 80) == []
+
+
+def test_air_altitude_offset_shift(settings: Settings) -> None:
+    # hot day: GPS altitude is steadily 2,500 ft above baro with healthy NIC → normal, not spoofing
+    hot = [{"t": 15 * k, "hex": "b1", "lat": 24.0, "lon": 60 + 0.03 * k, "alt_geom": 37500} for k in range(6)]
+    assert spoofing.detect_air(air(hot), settings, since=T0 - 1) == []
+    # same offset but with low NIC (plain jamming) → still not spoofing
+    jammed = hot + [{"t": 90 + 15 * k, "hex": "b1", "lat": 24.0, "lon": 60.2 + 0.03 * k, "alt_geom": 37500,
+                     "nic": 2} for k in range(3)]
+    assert spoofing.detect_air(air(jammed), settings, since=T0 + 80) == []
+    # the offset suddenly jumps by 3,000 ft while NIC is low → spoofing signal
+    spoofed = hot + [{"t": 90 + 15 * k, "hex": "b1", "lat": 24.0, "lon": 60.2 + 0.03 * k, "alt_geom": 40500,
+                      "nic": 2} for k in range(3)]
+    obs = spoofing.detect_air(air(spoofed), settings, since=T0 + 80)
     assert len(obs) == 1 and obs[0].details["max_alt_diff_ft"] == 3000
 
 

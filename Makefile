@@ -26,7 +26,7 @@ test:  ## Run the backend test-suite
 	cd backend && .venv/bin/pytest -q
 
 lint:  ## Type-check the frontend and lint the backend
-	cd backend && .venv/bin/ruff check airsky tests
+	cd backend && .venv/bin/ruff check airsky tests ../scripts
 	cd frontend && npx tsc -b
 
 build:  ## Production build of the frontend (served by the backend at /)

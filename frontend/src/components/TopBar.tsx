@@ -66,7 +66,7 @@ export default function TopBar({ status, offline, cursor, live }: Props) {
             <div className="text-sm text-slate-100 sm:text-base">
               {fmtTimeSec(cursor)} <span className="text-[10px] text-slate-500">{TZ_LABEL}</span>
             </div>
-            <div className="text-[10px] text-slate-500">
+            <div className="hidden text-[10px] text-slate-500 sm:block">
               {fmtDateYear(cursor)} · {fmtUtc(cursor)}
               {!live && status?.mode !== 'replay' && <span className="ml-1 text-alert">· HISTORY</span>}
             </div>

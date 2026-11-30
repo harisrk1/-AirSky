@@ -2,7 +2,6 @@
 name = "airsky"
 version = "0.1.0"
 description = "AIRSKY — sky-and-sea domain awareness from free public ADS-B and AIS data"
-readme = "../README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
