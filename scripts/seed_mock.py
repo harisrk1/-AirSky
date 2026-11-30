@@ -20,12 +20,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from airsky.config import Settings
-from airsky.detect.pipeline import DetectionPipeline
-from airsky.incidents import IncidentManager
-from airsky.ingest.adsb_mock import MockSky
-from airsky.ingest.ais_mock import MockSea
-from airsky.store.db import AIRCRAFT_COLS, SHIP_COLS, Database
+from airsky.config import Settings  # noqa: E402
+from airsky.detect.pipeline import DetectionPipeline  # noqa: E402
+from airsky.incidents import IncidentManager  # noqa: E402
+from airsky.ingest.adsb_mock import MockSky  # noqa: E402
+from airsky.ingest.ais_mock import MockSea  # noqa: E402
+from airsky.store.db import AIRCRAFT_COLS, SHIP_COLS, Database  # noqa: E402
 
 
 def main() -> None:

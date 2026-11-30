@@ -46,7 +46,7 @@ import pyarrow.parquet as pq
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from airsky.config import get_settings
+from airsky.config import get_settings  # noqa: E402
 
 RELEASE_URL = (
     "https://github.com/adsblol/globe_history_{year}/releases/download/"
