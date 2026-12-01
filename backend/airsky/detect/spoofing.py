@@ -94,11 +94,18 @@ def detect_air(df: pd.DataFrame, s: Settings, since: float) -> list[Observation]
         for _, r in big.iterrows():
             group_key.setdefault(r["hex"], f"spoof_air:cluster:{round(r['lat'], 1)}:{round(r['lon'], 1)}")
 
+    # group once instead of filtering the whole frame for every aircraft (much faster in busy windows)
+    flagged = set(jumps["hex"]) | set(altbad["hex"])
+    rows_by = {k: g for k, g in df[df["hex"].isin(flagged)].groupby("hex")}
+    jumps_by = {k: g for k, g in jumps.groupby("hex")}
+    alt_by = {k: g for k, g in altbad.groupby("hex")}
+    _EMPTY_JUMPS, _EMPTY_ALT = jumps.iloc[0:0], altbad.iloc[0:0]
+
     obs: list[Observation] = []
-    for hex_id in sorted(set(jumps["hex"]) | set(altbad["hex"])):
-        j = jumps[jumps["hex"] == hex_id]
-        a = altbad[altbad["hex"] == hex_id]
-        rows = df[df["hex"] == hex_id].sort_values("t")
+    for hex_id in sorted(flagged):
+        j = jumps_by.get(hex_id, _EMPTY_JUMPS)
+        a = alt_by.get(hex_id, _EMPTY_ALT)
+        rows = rows_by[hex_id].sort_values("t")
         callsign = str(rows["callsign"].dropna().iloc[-1]) if rows["callsign"].notna().any() else ""
         reasons, details = [], {"hex": hex_id, "callsign": callsign}
         conf = 0.0
@@ -189,12 +196,13 @@ def detect_sea(df: pd.DataFrame, s: Settings, since: float) -> list[Observation]
     big = bad[clusters >= s.sea_spoof_cluster_min_ships]
     group_key = {int(r["mmsi"]): f"spoof_sea:cluster:{round(r['lat'], 1)}:{round(r['lon'], 1)}" for _, r in big.iterrows()}
     obs: list[Observation] = []
+    hist_by = {k: h for k, h in df[df["mmsi"].isin(set(bad["mmsi"]))].groupby("mmsi")}
     for mmsi, g in bad.groupby("mmsi"):
-        hist = df[(df["mmsi"] == mmsi)].sort_values("t")
+        hist = hist_by[mmsi].sort_values("t")
         name = str(hist["name"].dropna().iloc[-1]).strip() if hist["name"].notna().any() else ""
         # last plausible position = the last report before the first anomaly that was not itself anomalous
         first_t = float(g["t"].min())
-        bad_t = set(bad.loc[bad["mmsi"] == mmsi, "t"])
+        bad_t = set(g["t"])
         before = hist[(hist["t"] < first_t) & (~hist["t"].isin(bad_t))]
         if not before.empty:
             lat, lon = float(before["lat"].iloc[-1]), float(before["lon"].iloc[-1])

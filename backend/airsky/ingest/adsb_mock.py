@@ -72,8 +72,8 @@ class Flight:
         """(lat, lon, track, alt_ft, gs_kt) at time t."""
         f = min(max((t - self.dep) / self.dur, 0.0), 1.0)
         lat, lon = _slerp(self.a, self.b, f)
-        lat2, lon2 = _slerp(self.a, self.b, min(1.0, f + 0.002))
-        track = bearing_deg(lat, lon, lat2, lon2) if f < 0.998 else bearing_deg(*_slerp(self.a, self.b, 0.99), *self.b)
+        # on a great circle the current track is the initial bearing towards the destination
+        track = bearing_deg(lat, lon, *self.b) if f < 0.999 else bearing_deg(*self.a, *self.b)
         since, until = t - self.dep, self.dep + self.dur - t
         alt = float(self.cruise_ft)
         if self.a_is_airport:
@@ -86,14 +86,17 @@ class Flight:
 
 
 def _slerp(a: tuple[float, float], b: tuple[float, float], f: float) -> tuple[float, float]:
-    p1, l1, p2, l2 = map(math.radians, (a[0], a[1], b[0], b[1]))
-    v1 = np.array([math.cos(p1) * math.cos(l1), math.cos(p1) * math.sin(l1), math.sin(p1)])
-    v2 = np.array([math.cos(p2) * math.cos(l2), math.cos(p2) * math.sin(l2), math.sin(p2)])
-    om = math.acos(min(1.0, max(-1.0, float(v1 @ v2))))
+    """Point a fraction f of the way along the great circle from a to b (plain math: fast for scalars)."""
+    p1, l1, p2, l2 = math.radians(a[0]), math.radians(a[1]), math.radians(b[0]), math.radians(b[1])
+    x1, y1, z1 = math.cos(p1) * math.cos(l1), math.cos(p1) * math.sin(l1), math.sin(p1)
+    x2, y2, z2 = math.cos(p2) * math.cos(l2), math.cos(p2) * math.sin(l2), math.sin(p2)
+    om = math.acos(min(1.0, max(-1.0, x1 * x2 + y1 * y2 + z1 * z2)))
     if om < 1e-9:
         return a
-    v = (math.sin((1 - f) * om) * v1 + math.sin(f * om) * v2) / math.sin(om)
-    return math.degrees(math.asin(v[2])), math.degrees(math.atan2(v[1], v[0]))
+    so = math.sin(om)
+    k1, k2 = math.sin((1 - f) * om) / so, math.sin(f * om) / so
+    x, y, z = k1 * x1 + k2 * x2, k1 * y1 + k2 * y2, k1 * z1 + k2 * z2
+    return math.degrees(math.asin(max(-1.0, min(1.0, z)))), math.degrees(math.atan2(y, x))
 
 
 @lru_cache
@@ -113,6 +116,7 @@ class MockSky:
         self.avg_dur = 2.4 * 3600
         self.gap = self.avg_dur / max(1, n_airborne)
         self._cache: dict[int, Flight] = {}
+        self._const: dict[str, tuple[int, str, int]] = {}
 
     # ----------------------------------------------------------- schedule --
     def _slot(self, j: int) -> Flight:
@@ -192,6 +196,15 @@ class MockSky:
                 c += W.CYCLE_S
         return out
 
+    def _constants(self, f: Flight) -> tuple[int, str, int]:
+        """Per-aircraft values that never change: NACp, squawk, GPS-minus-baro offset."""
+        c = self._const.get(f.hex)
+        if c is None:
+            nacp = 7 if f.old_avionics else (9 if _h(f.hex) % 3 else 10)
+            c = (nacp, f"{(_h('sq', f.hex) % 7000) + 1000:04d}", 300 + int(_h("ag", f.hex) % 500))
+            self._const[f.hex] = c
+        return c
+
     # ------------------------------------------------------------ reports --
     def reports(self, a: float, b: float, res: int = 4, bbox: tuple[float, float, float, float] | None = None
                 ) -> pd.DataFrame:
@@ -203,11 +216,10 @@ class MockSky:
             for k in range(k0, k1 + 1):
                 t = f.dep + k * REPORT_S
                 lat, lon, track, alt, gs = f.position(t)
-                nic, nacp = 8, (9 if _h(f.hex) % 3 else 10)
-                if f.old_avionics:
-                    nacp = 7
-                squawk = f"{(_h('sq', f.hex) % 7000) + 1000:04d}"
-                alt_geom = alt + 300 + int(_h('ag', f.hex) % 500)
+                base_nacp, base_squawk, geom_off = self._constants(f)
+                nic, nacp = 8, base_nacp
+                squawk = base_squawk
+                alt_geom = alt + geom_off
                 ground = alt <= 0
                 rep_lat, rep_lon = lat, lon
                 if self.inject:

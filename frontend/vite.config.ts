@@ -18,6 +18,18 @@ export default defineConfig({
     },
   },
   build: {
-    chunkSizeWarningLimit: 2500,
+    // MapLibre + deck.gl are big; keep them in their own long-cacheable chunks.
+    chunkSizeWarningLimit: 1300,
+    rolldownOptions: {
+      output: {
+        advancedChunks: {
+          groups: [
+            { name: 'maplibre', test: /node_modules[\\/]maplibre-gl/ },
+            { name: 'deckgl', test: /node_modules[\\/](@deck\.gl|@luma\.gl|@loaders\.gl|@math\.gl|h3-js)/ },
+            { name: 'charts', test: /node_modules[\\/](recharts|d3-|victory)/ },
+          ],
+        },
+      },
+    },
   },
 })

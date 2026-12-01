@@ -129,10 +129,21 @@ def adsb_receivers() -> np.ndarray:
 ADSB_RANGE_KM = 420.0  # aircraft at cruise are heard far further than ships
 
 
+_ADSB_GRID: dict[tuple[int, int], bool] = {}
+
+
 def adsb_covered(lats: np.ndarray, lons: np.ndarray) -> np.ndarray:
-    rec = adsb_receivers()
-    d = haversine_km_np(lats[:, None], lons[:, None], rec[None, :, 0], rec[None, :, 1])
-    return d.min(axis=1) <= ADSB_RANGE_KM
+    """True where a ground station hears an aircraft (memoised on a 0.1° grid — coverage is smooth)."""
+    keys = list(zip((np.asarray(lats) * 10).astype(int).tolist(), (np.asarray(lons) * 10).astype(int).tolist(),
+                    strict=True))
+    missing = [k for k in set(keys) if k not in _ADSB_GRID]
+    if missing:
+        rec = adsb_receivers()
+        mla = np.array([k[0] / 10 + 0.05 for k in missing])
+        mlo = np.array([k[1] / 10 + 0.05 for k in missing])
+        d = haversine_km_np(mla[:, None], mlo[:, None], rec[None, :, 0], rec[None, :, 1]).min(axis=1)
+        _ADSB_GRID.update({k: bool(v <= ADSB_RANGE_KM) for k, v in zip(missing, d, strict=True)})
+    return np.array([_ADSB_GRID[k] for k in keys], dtype=bool)
 
 
 # --------------------------------------------------------------------------- #
