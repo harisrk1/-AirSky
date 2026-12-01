@@ -62,7 +62,8 @@ Around that:
 
 - **Live map** — aircraft, ships, H3 hexagon jamming heat-map, incident markers, and honest
   **hatched “no data” areas** (no coverage is never shown as “all clear”).
-- **Alert feed + incident cards** — timeline, confidence and reasons, involved aircraft/ships, mini track map.
+- **Alert feed + incident cards** — timeline, confidence and reasons, involved aircraft/ships, mini track map,
+  and a **shareable link** (`/?incident=<id>`) that opens the map on that incident at its moment in time.
 - **Flight / vessel detail** — track on the map with the moment GPS went bad marked, NIC/NACp chart.
 - **Timeline** — scrub or play back any period at up to 15 min/s, across both domains.
 - **Stats** — active incidents, most-jammed areas, activity at Karachi, Gwadar, Jebel Ali, Mumbai… ports and airports.
@@ -153,6 +154,14 @@ npm run dev
 | **mock** (default) | `make dev` | nothing | Synthetic aircraft + ships with every kind of incident scripted in (labelled **SIMULATED**) |
 | **replay** | `make dev MODE=replay` | nothing (a 12-hour sample of 17 June 2025 is committed) | A real historical day of adsb.lol data, played back on the timeline |
 | **live** | `make dev MODE=live` | internet; optional free keys | Real aircraft right now; real ships with an aisstream.io key |
+
+<details>
+<summary>What live mode looks like (real data, 1 December 2026)</summary>
+
+![Live mode](docs/screenshots/live-mode.jpg)
+<sub>189 real aircraft from adsb.lol + adsb.fi. Hatched = no volunteer receivers (most of Pakistan, Iran and the open sea);
+the sea layer says “disabled” because no aisstream.io key is set — AIRSKY never pretends.</sub>
+</details>
 
 **Full-resolution replay day** (any date adsb.lol has published):
 

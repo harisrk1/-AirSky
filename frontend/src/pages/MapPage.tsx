@@ -126,6 +126,9 @@ export default function MapPage() {
 
   const selectedIncident = selection?.kind === 'incident' ? incidents.find((i) => i.id === selection.id) ?? null : null
 
+  // Shareable links: /?incident=<id> opens the map on that incident at its moment in time.
+  const deepLink = useRef<string | null>(new URLSearchParams(window.location.search).get('incident'))
+
   // Selected aircraft / ship track (6 h before the cursor)
   const trackPath =
     selection?.kind === 'aircraft'
@@ -209,6 +212,24 @@ export default function MapPage() {
     },
     [cursor, tl],
   )
+
+  useEffect(() => {
+    const id = deepLink.current
+    if (!id || !incidents.length) return
+    const target = incidents.find((i) => i.id === id)
+    if (target) {
+      deepLink.current = null
+      selectIncident(target)
+    }
+  }, [incidents, selectIncident])
+
+  // Keep the URL in sync with the selected incident (so it can be copied from the address bar too).
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (selection?.kind === 'incident') url.searchParams.set('incident', selection.id)
+    else if (!deepLink.current) url.searchParams.delete('incident')
+    window.history.replaceState(null, '', url.toString())
+  }, [selection])
 
   const selectEntity = useCallback((e: Entity) => {
     if (e.kind === 'aircraft') setSelection({ kind: 'aircraft', id: String(e.id) })

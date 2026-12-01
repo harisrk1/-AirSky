@@ -1,9 +1,34 @@
+import { useState } from 'react'
 import { useFetch } from '../hooks/useFetch'
 import type { Entity, Incident, IncidentDetail } from '../api/types'
 import { TZ_LABEL, fmtDateTime, fmtDuration, fmtUtc } from '../lib/format'
 import { statusAt } from '../lib/incidents'
 import { INCIDENT_COLOR, INCIDENT_ICON, INCIDENT_LABEL } from '../lib/theme'
 import MiniMap, { type MiniTrack } from './MiniMap'
+
+/** Copies a link that opens AIRSKY on this incident (at its moment on the timeline). */
+function CopyLink({ id }: { id: string }) {
+  const [done, setDone] = useState(false)
+  const copy = async () => {
+    const url = `${window.location.origin}/?incident=${encodeURIComponent(id)}`
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      window.prompt('Copy this link', url)
+    }
+    setDone(true)
+    window.setTimeout(() => setDone(false), 1500)
+  }
+  return (
+    <button
+      onClick={copy}
+      title="Copy a link to this incident"
+      className="ml-auto rounded border border-ink-600 px-1.5 py-0.5 font-mono text-[9px] text-slate-400 hover:text-sky"
+    >
+      {done ? 'COPIED' : 'LINK'}
+    </button>
+  )
+}
 
 interface NearShip {
   mmsi: number
@@ -64,7 +89,8 @@ export default function IncidentCard({ incident, cursor, onClose, onSelectEntity
               SIMULATED
             </span>
           )}
-          <button onClick={onClose} className="ml-auto text-slate-500 hover:text-slate-200" aria-label="Close">
+          <CopyLink id={inc.id} />
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-200" aria-label="Close">
             ✕
           </button>
         </div>

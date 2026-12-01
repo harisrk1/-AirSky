@@ -237,7 +237,11 @@ export default function BriefPage() {
                       </span>
                       <span className="ml-auto text-slate-400">confidence {Math.round(i.confidence * 100)}%</span>
                     </div>
-                    <h3 className="mt-1 text-[14px] font-semibold text-slate-100">{i.title}</h3>
+                    <h3 className="mt-1 text-[14px] font-semibold text-slate-100">
+                      <Link to={`/?incident=${encodeURIComponent(i.id)}`} className="hover:text-sky hover:underline" title="Open on the map">
+                        {i.title}
+                      </Link>
+                    </h3>
                     <p className="mt-1 text-[13px] leading-relaxed text-slate-400">{i.summary}</p>
                   </article>
                 ))}
