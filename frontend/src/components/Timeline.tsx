@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { DEMO } from '../api/demo'
 import type { Incident, Mode } from '../api/types'
 import { SPEEDS, type Timeline as TL } from '../hooks/useTimeline'
 import { fmtDate, fmtTime } from '../lib/format'
@@ -53,7 +54,7 @@ export default function Timeline({ tl, mode, incidents, onPickIncident }: Props)
   }
 
   const [a, b] = range
-  const isLiveMode = mode === 'live' || mode === 'mock'
+  const isLiveMode = (mode === 'live' || mode === 'mock') && !DEMO
 
   return (
     <div className="panel pointer-events-auto px-3 pb-2 pt-2 sm:px-4">

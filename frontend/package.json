@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:demo": "VITE_DEMO=1 vite build --base=/-AirSky/ --outDir dist-demo && cp dist-demo/index.html dist-demo/404.html && touch dist-demo/.nojekyll"
   },
   "dependencies": {
     "@deck.gl/core": "^9.4.2",

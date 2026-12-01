@@ -24,6 +24,7 @@ import { useLive } from '../hooks/useLive'
 import { useStatus } from '../hooks/useStatus'
 import { SHORTCUTS, useHotkeys } from '../hooks/useHotkeys'
 import { useTimeline } from '../hooks/useTimeline'
+import { DEMO, demoDataset } from '../api/demo'
 import { fmtAlt, fmtPct, fmtTime, num } from '../lib/format'
 import {
   aircraftLayers,
@@ -134,7 +135,18 @@ export default function MapPage() {
   const selectedIncident = selection?.kind === 'incident' ? incidents.find((i) => i.id === selection.id) ?? null : null
 
   // Shareable links: /?incident=<id> opens the map on that incident at its moment in time.
-  const deepLink = useRef<string | null>(new URLSearchParams(window.location.search).get('incident'))
+  const [initialIncident] = useState(() => new URLSearchParams(window.location.search).get('incident'))
+  const deepLink = useRef<string | null>(initialIncident)
+  // Static demo of the simulated world: open straight on the signature "air & sea" incident.
+  const demoAutoOpen = useRef(DEMO && demoDataset() === 'sim' && !initialIncident)
+  useEffect(() => {
+    if (!demoAutoOpen.current) return
+    const cross = incidents.find((i) => i.type === 'cross_domain')
+    if (cross) {
+      demoAutoOpen.current = false
+      deepLink.current = cross.id
+    }
+  }, [incidents])
 
   // Selected aircraft / ship track (6 h before the cursor)
   const trackPath =
@@ -324,7 +336,16 @@ export default function MapPage() {
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      <MapView ref={mapRef} layers={deckLayers} bounds={bounds} hatch={hatch} getTooltip={tooltip} onClick={onMapClick} />
+      <MapView
+        ref={mapRef}
+        layers={deckLayers}
+        bounds={bounds}
+        // the real-day demo opens on the Gulf, where the interference was
+        initialBounds={DEMO && demoDataset() === 'real' ? [[51.5, 21.8], [61.5, 28.2]] : undefined}
+        hatch={hatch}
+        getTooltip={tooltip}
+        onClick={onMapClick}
+      />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-2 sm:p-3">
         <TopBar status={status} offline={offline} cursor={tl.cursor} live={tl.live && !isReplay} onHelp={() => setHelpOpen(true)} />

@@ -4,6 +4,8 @@
  * In development Vite proxies `/api` to the backend; in production the
  * frontend can be hosted elsewhere and point at the API with VITE_API_BASE.
  */
+import { DEMO, demoGet } from './demo'
+
 export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? ''
 
 export class ApiError extends Error {
@@ -15,6 +17,7 @@ export class ApiError extends Error {
 }
 
 export async function getJSON<T>(path: string, params?: Record<string, string | number | boolean | undefined>, signal?: AbortSignal): Promise<T> {
+  if (DEMO) return (await demoGet(path, params)) as T
   const url = new URL(`${API_BASE}${path}`, window.location.origin)
   for (const [k, v] of Object.entries(params ?? {})) {
     if (v !== undefined && v !== '') url.searchParams.set(k, String(v))

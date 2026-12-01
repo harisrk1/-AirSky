@@ -17,6 +17,8 @@ Its signature feature: interference that is **confirmed by both air and sea at o
 [![CI](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml/badge.svg)](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml)
 ![Tests](https://img.shields.io/badge/tests-47%20backend%20%C2%B7%2018%20frontend-2dd4bf)
 
+### ▶ [Open the live demo](https://harisrk1.github.io/-AirSky/) — no install, runs in your browser
+
 ![AIRSKY — an interference event confirmed by both aircraft and ships](docs/screenshots/hero-mock.jpg)
 <sub>Mock mode: a GPS-interference event over the Gulf of Oman, seen by aircraft (GPS quality collapses) and by ships (13–17 vessels “teleported” to one false spot inland) at the same time.</sub>
 
@@ -109,6 +111,14 @@ Israel–Iran conflict, when widespread GNSS interference was reported across th
 ---
 
 ## Quick start
+
+### Option 0 — just look
+
+**[harisrk1.github.io/-AirSky](https://harisrk1.github.io/-AirSky/)** is a static demo: switch between the
+**real day** (17 June 2025, real adsb.lol data) and the **simulated air + sea scenario** in the top bar.
+It is pre-computed by AIRSKY's own API ([`scripts/export_demo.py`](scripts/export_demo.py)) and rebuilt
+by [GitHub Actions](.github/workflows/demo.yml) on every push, so it needs no server. Map frames are
+5 minutes apart, so playback steps rather than glides; run AIRSKY yourself for live data.
 
 ### Option 1 — Docker (one command)
 

@@ -1,0 +1,264 @@
+"""
+Export AIRSKY to static JSON files for the public, server-less demo (GitHub Pages).
+
+Two datasets are produced:
+
+  * real — the committed sample of REAL adsb.lol data (17 June 2025, 12:00–24:00 UTC),
+           run through every air detector. No ships (no free historical AIS exists).
+  * sim  — the scripted synthetic world (aircraft + ships + every kind of incident,
+           including the "confirmed by air & sea" event), at a fixed date.
+
+Every file is produced by calling AIRSKY's own REST API in-process, so the demo
+shows exactly what the real app would. The frontend's demo mode (VITE_DEMO=1)
+reads these files instead of talking to a backend.
+
+Usage:
+    python scripts/export_demo.py --out frontend/public/demo
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import shutil
+import sys
+import time
+from collections import defaultdict
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from airsky.config import PACKAGE_DIR, Settings  # noqa: E402
+from airsky.engine import Engine, SourceStatus  # noqa: E402
+from airsky.ingest import adsb_replay  # noqa: E402
+from airsky.ingest.adsb_mock import MockSky  # noqa: E402
+from airsky.ingest.ais_mock import MockSea  # noqa: E402
+from airsky.main import create_app  # noqa: E402
+from airsky.store.db import AIRCRAFT_COLS, SHIP_COLS  # noqa: E402
+
+STEP_MS = 5 * 60_000          # one map frame every 5 minutes of data time
+CHUNK_MS = 3_600_000          # frames are grouped into one file per hour
+SIM_T0 = datetime(2026, 1, 15, 3, 0, tzinfo=UTC).timestamp()  # 08:00 PKT
+SIM_HOURS = 8.5
+
+
+def _write(path: Path, data: Any) -> int:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = json.dumps(data, separators=(",", ":"), default=str)
+    path.write_text(raw)
+    return len(raw)
+
+
+# --------------------------------------------------------------------------- #
+# Compact encodings (the demo client in frontend/src/api/demo.ts expands them)
+# --------------------------------------------------------------------------- #
+LEVELS = ["none", "low", "medium", "high", "no_data"]
+
+
+def _i(v: Any) -> int | None:
+    return None if v is None else int(round(v))
+
+
+def _ac(a: dict[str, Any]) -> list[Any]:
+    return [a["hex"], a["callsign"], a["type"], round(a["lat"], 4), round(a["lon"], 4), a["alt"], a["alt_geom"],
+            _i(a["gs"]), _i(a["track"]), a["nic"], a["nac_p"], a["squawk"], int(a["ground"]), int(a["degraded"]),
+            int(a["emergency"]), a["ts"]]
+
+
+def _ship(x: dict[str, Any]) -> list[Any]:
+    return [x["mmsi"], x["name"], x["ship_type"], x["type_label"], round(x["lat"], 4), round(x["lon"], 4),
+            x["sog"], _i(x["cog"]), _i(x["heading"]), x["ts"], x["flagged"]]
+
+
+def _cell(c: dict[str, Any]) -> list[Any]:
+    return [c["h3"], c["total"], c["degraded"], c["ratio"], LEVELS.index(c["level"])]
+
+
+def _thin(points: list[dict[str, Any]], every_ms: int, keep: Any) -> list[dict[str, Any]]:
+    """One point per `every_ms`, but always keep flagged points and the first/last."""
+    out: list[dict[str, Any]] = []
+    last_t = -1e18
+    for i, p in enumerate(points):
+        if p["ts"] - last_t >= every_ms or keep(p) or i == len(points) - 1:
+            out.append(p)
+            last_t = p["ts"]
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# Build the two worlds
+# --------------------------------------------------------------------------- #
+def real_engine() -> Engine:
+    s = Settings(mode="replay", db_in_memory=True, _env_file=None)  # type: ignore[call-arg]
+    e = Engine(s)
+    sample = ROOT / "data" / "samples" / "adsb_2025-06-17_sample.parquet"
+    adsb_replay.load_file(e.db, sample, s)
+    src = e.sources["adsb_history"] = SourceStatus("adsb.lol history", "air")
+    src.set("online", "Real data · 17 Jun 2025 · 12:00–24:00 UTC (30 s sample)")
+    sea = e.sources["ais"] = SourceStatus("AIS", "sea")
+    sea.set("disabled", "No free historical AIS exists — the real day shows aircraft only")
+    return e
+
+
+def sim_engine() -> Engine:
+    s = Settings(mode="mock", db_in_memory=True, _env_file=None)  # type: ignore[call-arg]
+    e = Engine(s)
+    sky = MockSky(SIM_T0, s.mock_seed, s.mock_aircraft)
+    sea = MockSea(SIM_T0, s.mock_seed, s.mock_ships)
+    end = SIM_T0 + SIM_HOURS * 3600
+    t = SIM_T0
+    while t < end:
+        b = min(end, t + 3600)
+        e.db.insert_df("aircraft_positions", sky.reports(t, b, s.h3_resolution, s.bbox), AIRCRAFT_COLS)
+        e.db.insert_df("ship_positions", sea.reports(t, b, s.h3_resolution, s.bbox), SHIP_COLS)
+        t = b
+    e.sources["mock_air"] = SourceStatus("Simulated ADS-B", "air", synthetic=True)
+    e.sources["mock_air"].set("online", "Synthetic flights with scripted events")
+    e.sources["mock_sea"] = SourceStatus("Simulated AIS", "sea", synthetic=True)
+    e.sources["mock_sea"].set("online", "Synthetic ships with scripted events")
+    return e
+
+
+# --------------------------------------------------------------------------- #
+# Export
+# --------------------------------------------------------------------------- #
+def export(name: str, e: Engine, out: Path) -> None:
+    t_start = time.time()
+    lo, hi = e.data_range()
+    assert lo is not None and hi is not None
+    print(f"[{name}] detecting over {(hi - lo) / 3600:.1f} h …", flush=True)
+    e.pipeline.run_range(lo, hi)
+    e.clock.freeze(hi)
+    e.progress = {"stage": "ready", "fraction": 1.0}
+
+    app = create_app()
+    app.state.engine = e
+    c = TestClient(app)  # no lifespan: we use the engine built above
+
+    def get(path: str, **params: Any) -> Any:
+        r = c.get(path, params=params)
+        r.raise_for_status()
+        return r.json()
+
+    d = out / name
+    if d.exists():
+        shutil.rmtree(d)
+    status = get("/api/status")
+    first = math.ceil(lo * 1000 / STEP_MS) * STEP_MS
+    last = math.floor(hi * 1000 / STEP_MS) * STEP_MS
+    sizes: dict[str, int] = defaultdict(int)
+
+    sizes["meta"] += _write(d / "meta.json", {
+        "dataset": name, "status": status, "config": e.s.public(),
+        "frames": {"first": first, "last": last, "step": STEP_MS, "chunk": CHUNK_MS},
+        "aircraft_window_s": 300 if name == "real" else 60,
+    })
+
+    # Map frames, one file per hour per layer
+    air: dict[int, dict[str, Any]] = defaultdict(dict)
+    sea: dict[int, dict[str, Any]] = defaultdict(dict)
+    jam: dict[int, dict[str, Any]] = defaultdict(dict)
+    for t in range(first, last + 1, STEP_MS):
+        chunk = t // CHUNK_MS * CHUNK_MS
+        air[chunk][str(t)] = [_ac(a) for a in get("/api/aircraft", at=t, window=300 if name == "real" else 60)["aircraft"]]
+        if name == "sim":
+            sea[chunk][str(t)] = [_ship(x) for x in get("/api/ships", at=t, window=1800)["ships"]]
+        jam[chunk][str(t)] = [_cell(x) for x in get("/api/jamming", start=t - 15 * 60_000, end=t)["cells"]]
+    for chunk in air:
+        sizes["air"] += _write(d / "frames" / f"air-{chunk}.json", air[chunk])
+        sizes["jam"] += _write(d / "frames" / f"jam-{chunk}.json", jam[chunk])
+        if name == "sim":
+            sizes["sea"] += _write(d / "frames" / f"sea-{chunk}.json", sea[chunk])
+
+    # 24-hour jamming view (hourly) and coverage (every 15 min)
+    jam24 = {str(t): [_cell(x) for x in get("/api/jamming", start=max(lo * 1000, t - 86_400_000) - 1, end=t)["cells"]]
+             for t in range(first, last + 1, CHUNK_MS)}
+    sizes["jam24"] += _write(d / "frames" / "jam24.json", jam24)
+    cov = {}
+    for t in range(first, last + 1, 15 * 60_000):
+        cv = get("/api/coverage", start=max(lo * 1000, t - 3_600_000 + 1), end=t)
+        cov[str(t)] = {"air": cv["air"], "sea": cv["sea"]}
+    sizes["cov"] += _write(d / "frames" / "coverage.json", cov)
+
+    # Incidents, details, stats, brief
+    inc = get("/api/incidents", start=lo * 1000, end=hi * 1000 + 60_000, limit=2000)
+
+    # Where should the demo open? Sim: inside the air+sea event. Real: the frame with most interference.
+    cross = [i for i in inc["incidents"] if i["type"] == "cross_domain"]
+    if cross:
+        start_at = (cross[0]["start"] + cross[0]["end"]) / 2
+    else:
+        # most degraded aircraft inside medium/high cells
+        hot = {int(t): sum(c[2] for c in cells if c[4] in (2, 3)) for ch in jam.values() for t, cells in ch.items()}
+        start_at = max(hot, key=lambda t: hot[t]) if hot else last
+    start_at = math.floor(start_at / STEP_MS) * STEP_MS
+    meta = json.loads((d / "meta.json").read_text())
+    meta["status"]["start_at"] = start_at
+    _write(d / "meta.json", meta)
+    sizes["incidents"] += _write(d / "incidents.json", inc)
+    details = {}
+    for i in inc["incidents"]:
+        det = get(f"/api/incidents/{i['id']}")
+        for tr in det["tracks"]:
+            pts = tr["points"]
+            tr["points"] = pts[:: max(1, len(pts) // 200)]
+        details[i["id"]] = det
+    sizes["details"] += _write(d / "details.json", details)
+    sizes["stats"] += _write(d / "stats.json", get("/api/stats", start=lo * 1000, end=hi * 1000))
+    sizes["brief"] += _write(d / "brief.json", get("/api/brief", end=hi * 1000))
+
+    # Tracks (compact arrays, bucketed by the last hex digit / mmsi digit)
+    hexes = [r["hex"] for r in e.db.rows("SELECT DISTINCT hex FROM aircraft_positions")]
+    buckets: dict[str, dict[str, Any]] = defaultdict(dict)
+    for h in hexes:
+        tr = get(f"/api/track/aircraft/{h}", start=lo * 1000, end=hi * 1000)
+        pts = _thin(tr["points"], 120_000, lambda p: p["degraded"])
+        buckets[h[-1]][h] = {
+            "label": tr["label"], "type": tr["type"],
+            # [ts, lat, lon, alt, alt_geom, gs, nic, nac_p, squawk, degraded]
+            "p": [[p["ts"], round(p["lat"], 4), round(p["lon"], 4), p["alt"], p["alt_geom"], _i(p["gs"]), p["nic"],
+                   p["nac_p"], p["squawk"], int(p["degraded"])] for p in pts],
+        }
+    for k, v in buckets.items():
+        sizes["tracks"] += _write(d / "tracks" / f"a-{k}.json", v)
+    if name == "sim":
+        ships: dict[str, dict[str, Any]] = defaultdict(dict)
+        for r in e.db.rows("SELECT DISTINCT mmsi FROM ship_positions"):
+            m = int(r["mmsi"])
+            tr = get(f"/api/track/ship/{m}", start=lo * 1000, end=hi * 1000)
+            keep = _thin(tr["points"], 180_000, lambda p: bool(p["flag"]))
+            ships[str(m)[-1]][str(m)] = {
+                "label": tr["label"], "type": tr["type"],
+                "p": [[p["ts"], round(p["lat"], 4), round(p["lon"], 4), p["sog"], p["flag"]] for p in keep],
+            }
+        for k, v in ships.items():
+            sizes["tracks"] += _write(d / "tracks" / f"s-{k}.json", v)
+
+    total = sum(sizes.values())
+    print(f"[{name}] {inc['count']} incidents · {(last - first) // STEP_MS + 1} frames · "
+          f"{total / 1e6:.1f} MB · {time.time() - t_start:.0f}s  " +
+          " ".join(f"{k}={v / 1e6:.1f}" for k, v in sizes.items()), flush=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", default=str(ROOT / "frontend" / "public" / "demo"))
+    ap.add_argument("--only", choices=["real", "sim"], default=None)
+    args = ap.parse_args()
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    shutil.copy(PACKAGE_DIR / "static_data" / "land.geojson", out / "land.geojson")
+    if args.only in (None, "real"):
+        export("real", real_engine(), out)
+    if args.only in (None, "sim"):
+        export("sim", sim_engine(), out)
+
+
+if __name__ == "__main__":
+    main()

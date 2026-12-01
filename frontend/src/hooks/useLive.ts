@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { wsUrl } from '../api/client'
+import { DEMO } from '../api/demo'
 import type { Aircraft, Incident, JamCell, Ship, Status } from '../api/types'
 
 export interface LiveSnapshot {
@@ -32,7 +33,7 @@ export function useLive(enabled = true): LiveState {
   const retry = useRef(0)
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || DEMO) return // the static demo has no server to push from
     let ws: WebSocket | null = null
     let closed = false
     let timer: number | undefined

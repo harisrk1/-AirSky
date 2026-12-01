@@ -9,6 +9,17 @@ container host, frontend on a static host).
 
 ---
 
+## Option 0 — static demo on GitHub Pages (already set up)
+
+The [`demo.yml`](../.github/workflows/demo.yml) workflow runs `scripts/export_demo.py` (AIRSKY's API,
+in-process, over the committed real-data sample and the scripted simulated world), builds the frontend
+with `VITE_DEMO=1`, and pushes the result to the `gh-pages` branch on every push to `main`.
+GitHub serves it at **https://harisrk1.github.io/-AirSky/** (Settings → Pages → *Deploy from a branch* → `gh-pages`).
+
+Build it locally: `cd frontend && npm run build:demo && python ../scripts/export_demo.py --out dist-demo/demo`.
+
+---
+
 ## Option A — one container (recommended)
 
 The repository's `Dockerfile` builds the frontend and serves it from the API on port 8000.

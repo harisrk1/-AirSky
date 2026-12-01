@@ -16,6 +16,7 @@ import { AttributionControl, Map as MapLibreMap, NavigationControl, setWorkerUrl
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { cellToBoundary } from 'h3-js'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { landUrl } from '../api/demo'
 import { DEFAULT_BOUNDS, OPENFREEMAP_DARK, fallbackStyle, tintBasemap } from '../lib/basemap'
 
 setWorkerUrl(maplibreWorkerUrl)
@@ -39,6 +40,8 @@ export interface HatchCells {
 interface Props {
   layers: Layer[]
   bounds?: [[number, number], [number, number]]
+  /** Where to open the map (defaults to `bounds`, the whole focus region). */
+  initialBounds?: [[number, number], [number, number]]
   hatch?: HatchCells | null
   getTooltip?: (info: PickingInfo) => string | { html: string; className?: string } | null
   onClick?: (info: PickingInfo) => void
@@ -91,7 +94,7 @@ function hatchImage(color: [number, number, number], alpha: number): ImageData {
 }
 
 const MapView = forwardRef<MapHandle, Props>(function MapView(
-  { layers, bounds = DEFAULT_BOUNDS, hatch, getTooltip, onClick, showRegionOutline = true, interactive = true, className },
+  { layers, bounds = DEFAULT_BOUNDS, initialBounds, hatch, getTooltip, onClick, showRegionOutline = true, interactive = true, className },
   ref,
 ) {
   const container = useRef<HTMLDivElement>(null)
@@ -123,7 +126,7 @@ const MapView = forwardRef<MapHandle, Props>(function MapView(
     const map = new MapLibreMap({
       container: container.current,
       style: OPENFREEMAP_DARK,
-      ...(hasHash ? {} : { bounds, fitBoundsOptions: { padding: 40 } }),
+      ...(hasHash ? {} : { bounds: initialBounds ?? bounds, fitBoundsOptions: { padding: 40 } }),
       attributionControl: false,
       hash: interactive ? 'view' : false,
       interactive,
@@ -143,7 +146,7 @@ const MapView = forwardRef<MapHandle, Props>(function MapView(
       if (usedFallback) return
       usedFallback = true
       setBasemapStatus('fallback')
-      map.setStyle(fallbackStyle(`${window.location.origin}/api/static/land`))
+      map.setStyle(fallbackStyle(landUrl()))
     }
     // If the tile server is unreachable, switch to our self-hosted land polygons.
     const timer = window.setTimeout(() => {

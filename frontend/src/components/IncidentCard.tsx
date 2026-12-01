@@ -10,11 +10,13 @@ import MiniMap, { type MiniTrack } from './MiniMap'
 function CopyLink({ id }: { id: string }) {
   const [done, setDone] = useState(false)
   const copy = async () => {
-    const url = `${window.location.origin}/?incident=${encodeURIComponent(id)}`
+    const url = new URL(window.location.href)
+    url.searchParams.set('incident', id)
+    url.hash = ''
     try {
-      await navigator.clipboard.writeText(url)
+      await navigator.clipboard.writeText(url.toString())
     } catch {
-      window.prompt('Copy this link', url)
+      window.prompt('Copy this link', url.toString())
     }
     setDone(true)
     window.setTimeout(() => setDone(false), 1500)

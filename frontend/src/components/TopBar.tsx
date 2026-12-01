@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { DEMO, demoDataset, switchDataset } from '../api/demo'
 import type { Mode, SourceStatus, Status } from '../api/types'
 import { TZ_LABEL, fmtDateYear, fmtTimeSec, fmtUtc } from '../lib/format'
 
@@ -48,7 +49,9 @@ export default function TopBar({ status, offline, cursor, live, onHelp }: Props)
         </span>
       )}
 
-      <div className="hidden items-center gap-2 md:flex">
+      {DEMO && <DemoSwitch />}
+
+      <div className={`hidden items-center gap-2 ${DEMO ? '2xl:flex' : 'md:flex'}`}>
         {offline && <SourcePill name="AIRSKY API" state="offline" detail="Backend not reachable — is it running?" />}
         {status?.sources.map((s) => (
           <SourcePill key={s.id} name={s.name} state={s.state} detail={s.detail} synthetic={s.synthetic} domain={s.domain} />
@@ -129,5 +132,36 @@ function SourcePill({
       {synthetic && <span className="text-cross">SIM</span>}
       {state !== 'online' && <span className="uppercase">{state}</span>}
     </span>
+  )
+}
+
+/** Static demo only: pick the real day or the simulated air+sea scenario. */
+function DemoSwitch() {
+  const ds = demoDataset()
+  const opt = (key: 'real' | 'sim', label: string, hint: string) => (
+    <button
+      onClick={() => ds !== key && switchDataset(key)}
+      title={hint}
+      className={`px-2 py-0.5 ${ds === key ? (key === 'real' ? 'bg-sky/15 text-sky' : 'bg-cross/15 text-cross') : 'text-slate-500 hover:text-slate-200'}`}
+    >
+      {label}
+    </button>
+  )
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex overflow-hidden rounded border border-ink-600 font-mono text-[10px] font-bold tracking-wider">
+        {opt('real', 'REAL · 17 JUN 2025', 'Real adsb.lol aircraft data over the Gulf and Arabian Sea')}
+        {opt('sim', 'SIM · AIR + SEA', 'Synthetic aircraft and ships with every kind of incident, incl. air+sea confirmation')}
+      </div>
+      <a
+        href="https://github.com/harisrk1/-AirSky"
+        target="_blank"
+        rel="noreferrer"
+        title="Static demo: pre-computed by AIRSKY's own API. Run it yourself for live data."
+        className="hidden rounded border border-alert/40 bg-alert/10 px-1.5 py-0.5 font-mono text-[9px] tracking-widest text-alert lg:inline"
+      >
+        STATIC DEMO ↗
+      </a>
+    </div>
   )
 }

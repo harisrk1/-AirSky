@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { DEMO } from '../api/demo'
 import type { Status } from '../api/types'
 
 export const SPEEDS = [1, 10, 60, 300, 900] as const
@@ -37,10 +38,22 @@ export function useTimeline(status: Status | null): Timeline {
       ? [status.data_start, Math.max(status.data_end, status.mode === 'replay' ? status.data_end : status.now)]
       : null
 
+  // Static demo: open at the dataset's most interesting moment (chosen by the exporter).
+  const opened = useRef(false)
+
   // Follow the live edge
   useEffect(() => {
     if (!status) return
+    const startAt = (status as Status & { start_at?: number }).start_at
+    if (DEMO && !opened.current && startAt) {
+      opened.current = true
+      setLive(false)
+      // oxlint-disable-next-line react/set-state-in-effect
+      setCursorState(startAt)
+      return
+    }
     if (live) {
+      // (in the static demo "now" is simply the end of the pre-computed data)
       // syncing with an external clock (the backend's "now"), so setting state here is intended
       // oxlint-disable-next-line react/set-state-in-effect
       setCursorState(status.mode === 'replay' ? (status.data_end ?? status.now) : status.now)
@@ -49,7 +62,7 @@ export function useTimeline(status: Status | null): Timeline {
 
   // Between status polls, advance the live cursor smoothly (mock/live only)
   useEffect(() => {
-    if (!live || !status || status.mode === 'replay') return
+    if (!live || !status || status.mode === 'replay' || DEMO) return
     const t0 = performance.now()
     const base = status.now
     const speedNow = status.sim_speed || 1
