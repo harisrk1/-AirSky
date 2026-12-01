@@ -1,6 +1,7 @@
 import { useFetch } from '../hooks/useFetch'
 import type { Entity, Incident, IncidentDetail } from '../api/types'
 import { TZ_LABEL, fmtDateTime, fmtDuration, fmtUtc } from '../lib/format'
+import { statusAt } from '../lib/incidents'
 import { INCIDENT_COLOR, INCIDENT_ICON, INCIDENT_LABEL } from '../lib/theme'
 import MiniMap, { type MiniTrack } from './MiniMap'
 
@@ -15,17 +16,25 @@ interface NearShip {
 
 interface Props {
   incident: Incident
+  /** The moment the map is showing — status is shown "as of" this time (matters in replay). */
+  cursor: number | null
   onClose: () => void
   onSelectEntity: (e: Entity) => void
   onSelectIncident: (id: string) => void
 }
 
 /** Incident card: summary, timeline, confidence + reasons, entities, mini track map. */
-export default function IncidentCard({ incident, onClose, onSelectEntity, onSelectIncident }: Props) {
+export default function IncidentCard({ incident, cursor, onClose, onSelectEntity, onSelectIncident }: Props) {
   const detail = useFetch<IncidentDetail>(`/api/incidents/${incident.id}`, { u: incident.updated }, { debounceMs: 0 })
   const inc = detail.data?.incident ?? incident
   const color = INCIDENT_COLOR[inc.type]
   const cross = inc.type === 'cross_domain'
+  const asOf = statusAt(inc, cursor)
+  const STATUS = {
+    active: { text: 'ACTIVE', cls: 'bg-danger/15 text-danger', hint: 'Happening at the moment shown on the map' },
+    ended: { text: 'ENDED', cls: 'bg-ink-700 text-slate-400', hint: 'Over by the moment shown on the map' },
+    future: { text: 'LATER', cls: 'bg-sky/10 text-sky', hint: 'Starts after the moment shown on the map' },
+  }[asOf]
 
   const tracks: MiniTrack[] =
     detail.data?.tracks.map((t) => ({
@@ -47,12 +56,8 @@ export default function IncidentCard({ incident, onClose, onSelectEntity, onSele
           <span className="font-mono text-[10px] font-bold uppercase tracking-widest" style={{ color }}>
             {INCIDENT_LABEL[inc.type]}
           </span>
-          <span
-            className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
-              inc.status === 'open' ? 'bg-danger/15 text-danger' : 'bg-ink-700 text-slate-400'
-            }`}
-          >
-            {inc.status.toUpperCase()}
+          <span title={STATUS.hint} className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${STATUS.cls}`}>
+            {STATUS.text}
           </span>
           {inc.synthetic && (
             <span className="rounded bg-cross/15 px-1.5 py-0.5 font-mono text-[9px] text-cross" title="Generated from simulated data">
@@ -83,7 +88,7 @@ export default function IncidentCard({ incident, onClose, onSelectEntity, onSele
               <div className="text-[10px] text-slate-500">{fmtUtc(inc.start)}</div>
             </div>
             <div>
-              <div className="text-slate-500">{inc.status === 'open' ? 'Last seen' : 'End'}</div>
+              <div className="text-slate-500">{inc.status === 'open' && asOf === 'active' ? 'Last seen' : 'End'}</div>
               <div className="text-slate-200">{fmtDateTime(inc.end)}</div>
               <div className="text-[10px] text-slate-500">{fmtUtc(inc.end)}</div>
             </div>

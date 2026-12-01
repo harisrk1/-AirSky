@@ -3,6 +3,7 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recha
 import type { Incident, IncidentType } from '../api/types'
 import { useFetch } from '../hooks/useFetch'
 import { fmtTime } from '../lib/format'
+import { isActiveAt } from '../lib/incidents'
 import { INCIDENT_COLOR, INCIDENT_LABEL } from '../lib/theme'
 
 interface Hotspot {
@@ -51,7 +52,7 @@ export default function StatsPanel({ open, onToggle, cursor, range, incidents, o
   const stats = useFetch<StatsResponse>('/api/stats', { start, end }, { enabled: open && Boolean(end), debounceMs: 600 })
 
   const active = useMemo(
-    () => (cursor === null ? [] : incidents.filter((i) => i.start <= cursor && i.end >= cursor - 10 * 60_000)),
+    () => incidents.filter((i) => isActiveAt(i, cursor)),
     [incidents, cursor],
   )
   const counts = useMemo(() => {

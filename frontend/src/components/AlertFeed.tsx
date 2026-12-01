@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { Incident, IncidentType } from '../api/types'
 import { fmtDateTime, fmtDuration, fmtTime } from '../lib/format'
+import { type FeedFilter as Filter, feedAt, isActiveAt } from '../lib/incidents'
 import { INCIDENT_COLOR, INCIDENT_ICON, INCIDENT_LABEL } from '../lib/theme'
-
-type Filter = 'all' | 'air' | 'sea' | 'cross'
 
 interface Props {
   incidents: Incident[]
@@ -25,25 +24,9 @@ const FILTERS: { key: Filter; label: string }[] = [
 export default function AlertFeed({ incidents, cursor, selectedId, onSelect, collapsed, onCollapse }: Props) {
   const [filter, setFilter] = useState<Filter>('all')
 
-  // Incidents that are part of an "air & sea" confirmation are folded under it.
-  const linked = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const i of incidents) if (i.type === 'cross_domain') for (const r of i.related) m.set(r, (m.get(r) ?? 0) + 1)
-    return m
-  }, [incidents])
-
-  const visible = useMemo(() => {
-    const at = cursor ?? Infinity
-    return incidents
-      .filter((i) => i.start <= at)
-      .filter((i) => filter !== 'all' || !linked.has(i.id))
-      .filter((i) =>
-        filter === 'all' ? true : filter === 'cross' ? i.type === 'cross_domain' : i.domain === filter || i.domain === 'both',
-      )
-      .sort((a, b) => b.start - a.start)
-  }, [incidents, cursor, filter, linked])
-
-  const activeCount = visible.filter((i) => cursor !== null && i.start <= cursor && i.end >= cursor - 10 * 60_000).length
+  // Incidents that are part of an "air & sea" confirmation are folded under it (see lib/incidents).
+  const visible = useMemo(() => feedAt(incidents, cursor, filter), [incidents, cursor, filter])
+  const activeCount = visible.filter((i) => isActiveAt(i, cursor)).length
 
   return (
     <section className="panel pointer-events-auto flex max-h-full w-full flex-col sm:w-80">
@@ -80,7 +63,7 @@ export default function AlertFeed({ incidents, cursor, selectedId, onSelect, col
               <AlertItem
                 key={i.id}
                 i={i}
-                active={cursor !== null && i.start <= cursor && i.end >= cursor - 10 * 60_000}
+                active={isActiveAt(i, cursor)}
                 selected={i.id === selectedId}
                 onClick={() => onSelect(i)}
               />

@@ -22,12 +22,13 @@ backend:  ## Run only the backend API on :8000 (optional MODE=replay|mock|live)
 frontend:  ## Run only the frontend dev server on :5173
 	cd frontend && npm run dev
 
-test:  ## Run the backend test-suite
+test:  ## Run the backend and frontend test-suites
 	cd backend && .venv/bin/pytest -q
+	cd frontend && npm test
 
 lint:  ## Type-check the frontend and lint the backend
 	cd backend && .venv/bin/ruff check airsky tests ../scripts
-	cd frontend && npx tsc -b
+	cd frontend && npx tsc -b && npm test
 
 build:  ## Production build of the frontend (served by the backend at /)
 	cd frontend && npm run build

@@ -34,6 +34,7 @@ import {
   shipLayers,
   trackLayers,
 } from '../lib/layers'
+import { isOnMapAt, jumpTarget } from '../lib/incidents'
 import { INCIDENT_LABEL } from '../lib/theme'
 
 type Bounds = [[number, number], [number, number]]
@@ -119,8 +120,7 @@ export default function MapPage() {
 
   // Incidents visible on the map at the cursor: active now, or ended within the last 30 min.
   const mapIncidents = useMemo(() => {
-    if (cursor === null) return []
-    return incidents.filter((i) => i.start <= cursor && i.end >= cursor - 30 * 60_000)
+    return incidents.filter((i) => isOnMapAt(i, cursor))
   }, [incidents, cursor])
 
   const selectedIncident = selection?.kind === 'incident' ? incidents.find((i) => i.id === selection.id) ?? null : null
@@ -203,9 +203,8 @@ export default function MapPage() {
         bottom: wide ? 0 : Math.round(window.innerHeight * 0.45),
       })
       // In history, jump the timeline to the incident so the map shows it.
-      if (cursor !== null && (i.start > cursor || i.end < cursor - 30 * 60_000)) {
-        tl.setCursor(Math.min(i.end, i.start + 15 * 60_000))
-      }
+      const jump = jumpTarget(i, cursor)
+      if (jump !== null) tl.setCursor(jump)
     },
     [cursor, tl],
   )
@@ -307,6 +306,7 @@ export default function MapPage() {
             {selectedIncident && (
               <IncidentCard
                 incident={selectedIncident}
+                cursor={cursor}
                 onClose={() => setSelection(null)}
                 onSelectEntity={selectEntity}
                 onSelectIncident={(id) => {
