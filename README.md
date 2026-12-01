@@ -103,6 +103,8 @@ Israel–Iran conflict, when widespread GNSS interference was reported across th
 </table>
 
 > These are automated *indications* from self-reported public broadcasts, not confirmed facts.
+> The story of how the detectors were tuned against this day — false alarms went from 400+ to 79 — is in
+> **[docs/CASE_STUDY.md](docs/CASE_STUDY.md)**.
 
 ---
 
