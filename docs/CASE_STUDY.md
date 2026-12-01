@@ -68,7 +68,7 @@ with no air interference must **not** be confirmed; a ship leaving coverage must
   events) lets the whole system run — and be tested — with no internet and no API keys.
 - **Respectful of free services**: adsb.lol's 500-requests/day free quota is spread across the day;
   gaps are filled from a second provider; rate-limit headers and `Retry-After` are honoured.
-- **Quality gates**: 47 backend + 18 frontend tests, ruff, mypy, oxlint, strict TypeScript, and a
+- **Quality gates**: 48 backend + 18 frontend tests, ruff, mypy, oxlint, strict TypeScript, and a
   GitHub Actions pipeline that also builds and smoke-tests the Docker image.
 
 ## Limits and next steps

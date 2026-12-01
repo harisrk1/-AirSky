@@ -135,3 +135,19 @@ def test_emergency_over_land_ignored(settings: Settings) -> None:
     air = pd.DataFrame([{"t": T0, "hex": "e2", "callsign": "X", "lat": 30.0, "lon": 70.0, "alt_baro": 9000,
                          "squawk": "7700", "on_ground": False}])
     assert emergency.detect(air, pd.DataFrame(columns=["mmsi", "name", "lat", "lon", "sog"]), settings, T0 - 1) == []
+
+
+def test_emergency_reasons_do_not_pile_up(db: Database, settings: Settings) -> None:
+    """Each update replaces 'Nearest ship: …' instead of adding another line."""
+    from airsky.incidents import IncidentManager
+
+    m = IncidentManager(db, settings)
+    for k, (name, lat) in enumerate([("NEAR", 24.80), ("OTHER", 24.70), ("THIRD", 24.60)]):
+        air = pd.DataFrame([{"t": T0 + 60 * k, "hex": "e1", "callsign": "T77", "lat": 24.75, "lon": 63.3,
+                             "alt_baro": 24000, "squawk": "7700", "on_ground": False}])
+        ships = pd.DataFrame([{"mmsi": 10 + k, "name": name, "lat": lat, "lon": 63.31, "sog": 9.0}])
+        for o in emergency.detect(air, ships, settings, since=T0 + 60 * k - 1):
+            m.observe(o, T0 + 60 * k)
+    inc = m.open_of_type("emergency")[0]
+    assert sum(r.startswith("Nearest ship") for r in inc.reasons) == 1
+    assert "THIRD" in " ".join(inc.reasons)

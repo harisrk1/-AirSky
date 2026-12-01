@@ -343,7 +343,8 @@ class IncidentManager:
         # newest wording wins for each kind of reason ("Position jumped …", "Overlap in time …")
         def kind(r: str) -> str:
             # "13 adjacent map cells at …" and "7 adjacent map cells at …" are the same kind of reason
-            return " ".join([w for w in r.split() if not any(ch.isdigit() for ch in w)][:3])
+            # the first two words without digits name the kind of reason ("Nearest ship:", "Overlap in" …)
+            return " ".join([w for w in r.split() if not any(ch.isdigit() for ch in w)][:2])
         merged = {kind(r): r for r in inc.reasons}
         merged.update({kind(r): r for r in obs.reasons})
         inc.reasons = list(merged.values())[-8:]

@@ -15,7 +15,7 @@ Its signature feature: interference that is **confirmed by both air and sea at o
 ![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
 ![MapLibre](https://img.shields.io/badge/MapLibre-deck.gl-0B1220)
 [![CI](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml/badge.svg)](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-47%20backend%20%C2%B7%2018%20frontend-2dd4bf)
+![Tests](https://img.shields.io/badge/tests-48%20backend%20%C2%B7%2018%20frontend-2dd4bf)
 
 ### ▶ [Open the live demo](https://harisrk1.github.io/-AirSky/) — no install, runs in your browser
 
@@ -274,7 +274,7 @@ airsky/
 │   │   ├── stats.py, brief.py  stats panel and weekly brief
 │   │   ├── api/                REST + WebSocket routes
 │   │   └── static_data/        Natural Earth land/countries, OurAirports, ports & anchorages
-│   └── tests/                  47 pytest tests, incl. the full scripted scenario
+│   └── tests/                  48 pytest tests, incl. the full scripted scenario
 ├── frontend/src/
 │   ├── components/             MapView, LayerPanel, Timeline, AlertFeed, IncidentCard,
 │   │                           DetailPanel, StatsPanel, MiniMap, TopBar, StatusOverlay
@@ -310,7 +310,7 @@ Interactive docs at **http://localhost:8000/docs**. Times are epoch milliseconds
 ## Testing
 
 ```bash
-make test        # 47 backend tests (pytest, ~25 s) + 18 frontend tests (vitest)
+make test        # 48 backend tests (pytest, ~25 s) + 18 frontend tests (vitest)
 make lint        # ruff + mypy (backend) · oxlint + strict TypeScript (frontend)
 ```
 
