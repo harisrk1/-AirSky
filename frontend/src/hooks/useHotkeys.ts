@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 export type HotkeyMap = Record<string, (e: KeyboardEvent) => void>
 
@@ -8,7 +8,10 @@ export type HotkeyMap = Record<string, (e: KeyboardEvent) => void>
  */
 export function useHotkeys(map: HotkeyMap): void {
   const ref = useRef(map)
-  ref.current = map
+  // keep the latest handlers without re-binding the listener (refs are updated after render)
+  useLayoutEffect(() => {
+    ref.current = map
+  })
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

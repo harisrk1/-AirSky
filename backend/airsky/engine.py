@@ -206,7 +206,7 @@ class Engine:
         await asyncio.to_thread(self._reset_mock_db)
         self.progress = {"stage": "backfill", "fraction": 0.0}
         self.clock.freeze(start)
-        t = t0
+        t: float = float(t0)
         while t < start:
             b = min(start, t + 1800)
             await asyncio.to_thread(self._generate, sky, sea, t, b)

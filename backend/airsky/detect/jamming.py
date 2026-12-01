@@ -22,6 +22,7 @@ first appears and closes after it has been quiet for a couple of windows.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import h3
 import numpy as np
@@ -30,6 +31,9 @@ import pandas as pd
 from airsky.config import Settings
 from airsky.geo import h3_components, h3_neighbourhood
 from airsky.store.db import JAM_COLS, Database, to_utc_naive
+
+if TYPE_CHECKING:
+    from airsky.incidents import IncidentManager
 
 LEVELS = ("none", "low", "medium", "high", "no_data")
 
@@ -208,7 +212,7 @@ def degraded_aircraft(db: Database, cells: set[str], start: float, end: float, s
 class JammingTracker:
     """Turns successive windows of cells into open/closed jamming incidents."""
 
-    def __init__(self, manager: IncidentManager, s: Settings) -> None:  # noqa: F821
+    def __init__(self, manager: IncidentManager, s: Settings) -> None:
         self.m = manager
         self.s = s
         self.misses: dict[str, int] = {}

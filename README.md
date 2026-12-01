@@ -299,7 +299,7 @@ Interactive docs at **http://localhost:8000/docs**. Times are epoch milliseconds
 
 ```bash
 make test        # 47 backend tests (pytest, ~25 s) + 18 frontend tests (vitest)
-make lint        # ruff (backend) + strict TypeScript (frontend)
+make lint        # ruff + mypy (backend) · oxlint + strict TypeScript (frontend)
 ```
 
 [GitHub Actions](.github/workflows/ci.yml) runs the same checks on every push, then builds the Docker

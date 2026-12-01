@@ -28,7 +28,9 @@ export function useTimeline(status: Status | null): Timeline {
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState<number>(60)
   const statusRef = useRef(status)
-  statusRef.current = status
+  useEffect(() => {
+    statusRef.current = status
+  }, [status])
 
   const range: [number, number] | null =
     status?.data_start && status?.data_end
@@ -39,6 +41,8 @@ export function useTimeline(status: Status | null): Timeline {
   useEffect(() => {
     if (!status) return
     if (live) {
+      // syncing with an external clock (the backend's "now"), so setting state here is intended
+      // oxlint-disable-next-line react/set-state-in-effect
       setCursorState(status.mode === 'replay' ? (status.data_end ?? status.now) : status.now)
     }
   }, [status, live])

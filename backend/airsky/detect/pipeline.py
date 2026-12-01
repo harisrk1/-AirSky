@@ -121,7 +121,7 @@ class DetectionPipeline:
         from airsky.geo import haversine_km
 
         lat, lon = o.details.get("spoofed_lat"), o.details.get("spoofed_lon")
-        if lat is None:
+        if lat is None or lon is None:
             return
         radius = 2 * (self.s.air_spoof_cluster_km if o.type == "spoof_air" else self.s.sea_spoof_cluster_km)
         for inc in self.m.open_of_type(o.type):

@@ -24,6 +24,7 @@ import math
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import lru_cache
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -249,7 +250,7 @@ class MockSky:
         df["h3_cell"] = h3_cells(df["lat"].to_numpy(), df["lon"].to_numpy(), res) if len(df) else []
         return df.drop(columns=["t", "true_lat", "true_lon"]).sort_values("ts").reset_index(drop=True)
 
-    def _apply_events(self, f: Flight, t: float, lat: float, lon: float) -> dict[str, object] | None:
+    def _apply_events(self, f: Flight, t: float, lat: float, lon: float) -> dict[str, Any] | None:
         t0 = self.t0
         e = W.EVENTS["cross"]
         if W.event_active("cross", t, t0) and haversine_km(lat, lon, e.lat, e.lon) <= e.radius_km:

@@ -139,7 +139,7 @@ const MapView = forwardRef<MapHandle, Props>(function MapView(
     if (interactive) map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
 
     let usedFallback = false
-    const useFallback = () => {
+    const switchToFallback = () => {
       if (usedFallback) return
       usedFallback = true
       setBasemapStatus('fallback')
@@ -147,12 +147,12 @@ const MapView = forwardRef<MapHandle, Props>(function MapView(
     }
     // If the tile server is unreachable, switch to our self-hosted land polygons.
     const timer = window.setTimeout(() => {
-      if (!map.isStyleLoaded()) useFallback()
+      if (!map.isStyleLoaded()) switchToFallback()
     }, 8000)
     map.on('error', (ev) => {
       const e = ev as unknown as { error?: Error }
       const msg = String(e.error?.message ?? '')
-      if (!map.isStyleLoaded() && /style|Failed to fetch|NetworkError/i.test(msg)) useFallback()
+      if (!map.isStyleLoaded() && /style|Failed to fetch|NetworkError/i.test(msg)) switchToFallback()
     })
     // Silence missing POI sprites from the basemap style.
     map.on('styleimagemissing', (e: { id: string }) => {

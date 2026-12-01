@@ -26,9 +26,9 @@ test:  ## Run the backend and frontend test-suites
 	cd backend && .venv/bin/pytest -q
 	cd frontend && npm test
 
-lint:  ## Type-check the frontend and lint the backend
-	cd backend && .venv/bin/ruff check airsky tests ../scripts
-	cd frontend && npx tsc -b && npm test
+lint:  ## Lint + type-check both halves (ruff, mypy, oxlint, strict TypeScript)
+	cd backend && .venv/bin/ruff check airsky tests ../scripts && .venv/bin/mypy airsky
+	cd frontend && npx oxlint && npx tsc -b
 
 build:  ## Production build of the frontend (served by the backend at /)
 	cd frontend && npm run build

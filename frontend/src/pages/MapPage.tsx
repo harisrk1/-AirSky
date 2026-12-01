@@ -90,8 +90,15 @@ export default function MapPage() {
     { enabled: Boolean(tJam) && layers.coverage, debounceMs: 400 },
   )
 
-  const aircraft = useWs && liveFeed.snapshot ? liveFeed.snapshot.aircraft : (airRest.data?.aircraft ?? [])
-  const ships = useWs && liveFeed.snapshot ? liveFeed.snapshot.ships : (shipRest.data?.ships ?? [])
+  const aircraft = useMemo(
+    () => (useWs && liveFeed.snapshot ? liveFeed.snapshot.aircraft : (airRest.data?.aircraft ?? [])),
+    [useWs, liveFeed.snapshot, airRest.data],
+  )
+  const ships = useMemo(
+    () => (useWs && liveFeed.snapshot ? liveFeed.snapshot.ships : (shipRest.data?.ships ?? [])),
+    [useWs, liveFeed.snapshot, shipRest.data],
+  )
+  const seaSynthetic = Boolean(status?.sources.find((src) => src.domain === 'sea')?.synthetic)
   const jamCells: JamCell[] | null =
     useWs && jamWindow === '15m' && liveFeed.jamming ? liveFeed.jamming.cells : (jamRest.data?.cells ?? null)
   const jamCounts = useMemo(() => {
@@ -172,10 +179,10 @@ export default function MapPage() {
     if (layers.coverage && coverage.data) out.push(...coverageLayers(coverage.data.air, coverage.data.sea))
     if (layers.jamming && jamCells) out.push(...jammingLayers(jamCells, { showNone: true }))
     if (track.data && selection && selection.kind !== 'incident') out.push(...trackLayers(track.data))
-    if (layers.sea) out.push(...shipLayers(ships, selection?.kind === 'ship' ? selection.id : null, Boolean(status?.sources.find((s) => s.domain === 'sea')?.synthetic)))
+    if (layers.sea) out.push(...shipLayers(ships, selection?.kind === 'ship' ? selection.id : null, seaSynthetic))
     if (layers.sky) out.push(...aircraftLayers(aircraft, selection?.kind === 'aircraft' ? selection.id : null))
     return out
-  }, [layers, coverage.data, jamCells, track.data, selection, ships, aircraft, status?.sources])
+  }, [layers, coverage.data, jamCells, track.data, selection, ships, aircraft, seaSynthetic])
 
   const deckLayers = useMemo(
     () =>

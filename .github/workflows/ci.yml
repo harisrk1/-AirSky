@@ -7,7 +7,7 @@ on:
 
 jobs:
   backend:
-    name: Backend · ruff + pytest
+    name: Backend · ruff + mypy + pytest
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,12 +21,15 @@ jobs:
       - name: Lint
         working-directory: backend
         run: ruff check airsky tests ../scripts
+      - name: Type-check
+        working-directory: backend
+        run: mypy airsky
       - name: Tests (incl. the full scripted air + sea scenario)
         working-directory: backend
         run: pytest -q
 
   frontend:
-    name: Frontend · strict TypeScript + tests + build
+    name: Frontend · oxlint + strict TypeScript + tests + build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +41,9 @@ jobs:
       - name: Install
         working-directory: frontend
         run: npm ci
+      - name: Lint
+        working-directory: frontend
+        run: npx oxlint
       - name: Unit tests
         working-directory: frontend
         run: npm test

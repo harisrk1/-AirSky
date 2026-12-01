@@ -25,7 +25,7 @@ router = APIRouter()
 
 
 def engine(request: Request) -> Engine:
-    return request.app.state.engine  # type: ignore[no-any-return]
+    return request.app.state.engine
 
 
 def _window(e: Engine, start: float | None, end: float | None, default_s: float) -> tuple[float, float]:
