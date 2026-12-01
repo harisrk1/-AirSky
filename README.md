@@ -85,6 +85,9 @@ Israel–Iran conflict, when widespread GNSS interference was reported across th
 - **79 aircraft GPS-spoofing indications** — 53 impossible position jumps (up to 411 nm in one report)
   and 26 GPS-altitude anomalies.
 
+![Real data — four hours of GPS interference over the Gulf, played back](docs/screenshots/demo-real-day.gif)
+<sub>Real adsb.lol data, 17 June 2025, 21:00–01:00 PKT, stepped in 5-minute increments: interference cells flare up and move around the UAE, Strait of Hormuz and Gulf of Oman while traffic keeps flowing.</sub>
+
 ![Real data — GPS interference over the UAE and Gulf of Oman](docs/screenshots/real-jamming.jpg)
 <sub>Replay mode, real adsb.lol data: red/amber hexagons = share of aircraft reporting degraded GPS; hatched = too few aircraft to judge.</sub>
 
