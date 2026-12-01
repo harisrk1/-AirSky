@@ -112,3 +112,17 @@ def test_synthetic_ships_stay_at_sea_outside_events(world: tuple[Database, list[
     inland = [places.distance_to_coast_km(a, b) for a, b in zip(quiet.lat, quiet.lon, strict=True)
               if places.is_on_land(a, b)]
     assert max(inland or [0]) < 2.0  # never deep inland (the spoof detector's threshold)
+
+
+@pytest.mark.parametrize("t0", [1_800_021_337.0])
+def test_dark_ships_do_not_depend_on_start_time(t0: float) -> None:
+    """Ship positions shift with the start time; only the scripted tanker may ever be 'dark'.
+    (This start time used to produce a false alarm from a ship sailing out of range.)"""
+    s = Settings(mode="mock", db_in_memory=True, _env_file=None)  # type: ignore[call-arg]
+    db = Database(":memory:")
+    sea = MockSea(t0, 7, 220)
+    db.insert_df("ship_positions", sea.reports(t0, t0 + 8.5 * H, bbox=s.bbox), SHIP_COLS)
+    m = IncidentManager(db, s, synthetic=True)
+    DetectionPipeline(db, s, m).run_range(t0, t0 + 8.5 * H)
+    dark = [json.loads(r["details_json"])["name"] for r in db.rows("SELECT details_json FROM incidents WHERE type = 'dark_ship'")]
+    assert dark == ["NOOR STAR"]

@@ -22,6 +22,7 @@ import TopBar from '../components/TopBar'
 import { useFetch } from '../hooks/useFetch'
 import { useLive } from '../hooks/useLive'
 import { useStatus } from '../hooks/useStatus'
+import { SHORTCUTS, useHotkeys } from '../hooks/useHotkeys'
 import { useTimeline } from '../hooks/useTimeline'
 import { fmtAlt, fmtPct, fmtTime, num } from '../lib/format'
 import {
@@ -34,7 +35,7 @@ import {
   shipLayers,
   trackLayers,
 } from '../lib/layers'
-import { isOnMapAt, jumpTarget } from '../lib/incidents'
+import { feedAt, isOnMapAt, jumpTarget } from '../lib/incidents'
 import { INCIDENT_LABEL } from '../lib/theme'
 
 type Bounds = [[number, number], [number, number]]
@@ -264,12 +265,41 @@ export default function MapPage() {
 
   const showDetail = selection?.kind === 'aircraft' || selection?.kind === 'ship'
 
+  // ------------------------------------------------------------ keyboard --
+  const [helpOpen, setHelpOpen] = useState(false)
+  const stepIncident = (dir: 1 | -1) => {
+    const feed = feedAt(incidents, cursor, 'all')
+    if (!feed.length) return
+    const idx = selectedIncident ? feed.findIndex((i) => i.id === selectedIncident.id) : -1
+    const next = feed[Math.min(feed.length - 1, Math.max(0, idx + dir))] ?? feed[0]
+    selectIncident(next)
+  }
+  const step = (ms: number) => {
+    if (cursor === null || !range) return
+    tl.setCursor(Math.min(range[1], Math.max(range[0], cursor + ms)))
+  }
+  const LAYER_KEYS: LayerKey[] = ['sky', 'sea', 'jamming', 'incidents', 'coverage']
+  useHotkeys({
+    ' ': () => tl.togglePlay(),
+    ArrowLeft: () => step(-5 * 60_000),
+    ArrowRight: () => step(5 * 60_000),
+    'shift+ArrowLeft': () => step(-3600_000),
+    'shift+ArrowRight': () => step(3600_000),
+    l: () => !isReplay && tl.goLive(),
+    j: () => stepIncident(1),
+    k: () => stepIncident(-1),
+    Escape: () => (helpOpen ? setHelpOpen(false) : setSelection(null)),
+    '?': () => setHelpOpen((o) => !o),
+    'shift+?': () => setHelpOpen((o) => !o),
+    ...Object.fromEntries(LAYER_KEYS.map((k, n) => [String(n + 1), () => toggle(k)])),
+  })
+
   return (
     <div className="relative h-full w-full overflow-hidden">
       <MapView ref={mapRef} layers={deckLayers} bounds={bounds} hatch={hatch} getTooltip={tooltip} onClick={onMapClick} />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-2 sm:p-3">
-        <TopBar status={status} offline={offline} cursor={tl.cursor} live={tl.live && !isReplay} />
+        <TopBar status={status} offline={offline} cursor={tl.cursor} live={tl.live && !isReplay} onHelp={() => setHelpOpen(true)} />
       </div>
 
       {/* Left column: layers + stats */}
@@ -339,6 +369,27 @@ export default function MapPage() {
       </div>
 
       <StatusOverlay status={status} offline={offline} />
+
+      {helpOpen && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-ink-950/60 p-4" onClick={() => setHelpOpen(false)}>
+          <div className="panel max-w-sm px-5 py-4" onClick={(e) => e.stopPropagation()}>
+            <div className="label mb-3">Keyboard shortcuts</div>
+            <table className="text-sm">
+              <tbody>
+                {SHORTCUTS.map(([k, what]) => (
+                  <tr key={k}>
+                    <td className="py-1 pr-4">
+                      <kbd className="rounded border border-ink-500 bg-ink-800 px-1.5 py-0.5 font-mono text-[11px] text-sky">{k}</kbd>
+                    </td>
+                    <td className="text-slate-300">{what}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-2 sm:p-3">
         <Timeline tl={tl} mode={status?.mode} incidents={incidents} onPickIncident={selectIncident} />

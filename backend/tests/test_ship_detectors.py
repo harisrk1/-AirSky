@@ -51,6 +51,15 @@ def test_fading_reception_is_not_flagged(db: Database, settings: Settings) -> No
     assert dark_ships.detect(db, settings, T0 + 7200 + 3 * 3600, IncidentManager(db, settings)) == []
 
 
+def test_gradually_thinning_reception_is_not_flagged(db: Database, settings: Settings) -> None:
+    # steady for 2 h, then messages thin out over the last half hour (sailing into the fringe of range)
+    times = list(range(0, 5400, 60)) + [5400 + x for x in (120, 240, 540, 840, 960, 1140, 1200, 1380, 1560, 1740)]
+    add_ships(db, [{"t": t, "mmsi": 4, "lat": KARACHI_OFF[0], "lon": KARACHI_OFF[1] - 0.0002 * t / 60, "sog": 14.0,
+                    "cog": 260.0} for t in times])
+    _traffic(db, KARACHI_OFF, 0, 6 * 3600)
+    assert dark_ships.detect(db, settings, T0 + 7200 + 2.5 * 3600, IncidentManager(db, settings)) == []
+
+
 def test_dark_ship_reappears_and_closes(db: Database, settings: Settings) -> None:
     add_ships(db, [{"t": 60 * k, "mmsi": 1, "lat": KARACHI_OFF[0], "lon": KARACHI_OFF[1], "sog": 0.5}
                    for k in range(120)])

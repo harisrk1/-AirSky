@@ -106,7 +106,9 @@ def detect(db: Database, s: Settings, t: float, manager: IncidentManager) -> lis
         nominal = max(float(gaps[len(gaps) // 10]), 30.0)  # its best (normal) reporting interval
         last_hour = [b - a for a, b in itertools.pairwise(times) if b >= last_ts - 3600]
         received = len(last_hour) + 1
-        if received < 0.5 * 3600 / nominal or max(last_hour or [0]) > s.dark_max_prior_gap_minutes * 60:
+        last_half_hour = sum(1 for x in times if x >= last_ts - 1800)
+        if (received < 0.5 * 3600 / nominal or last_half_hour < 0.6 * 1800 / nominal
+                or max(last_hour or [0]) > s.dark_max_prior_gap_minutes * 60):
             continue  # reception was already fading → most likely sailed out of range (coverage gap)
         here = h3_neighbourhood([r["cell"]], s.dark_coverage_ring)
         near_last = _others_near(db, here, mmsi, last_ts, t)

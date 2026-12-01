@@ -14,7 +14,8 @@ Its signature feature: interference that is **confirmed by both air and sea at o
 ![DuckDB](https://img.shields.io/badge/DuckDB-analytics-FFF000?logo=duckdb&logoColor=black)
 ![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
 ![MapLibre](https://img.shields.io/badge/MapLibre-deck.gl-0B1220)
-![Tests](https://img.shields.io/badge/tests-45%20passing-2dd4bf)
+[![CI](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml/badge.svg)](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-47%20backend%20%C2%B7%2018%20frontend-2dd4bf)
 
 ![AIRSKY — an interference event confirmed by both aircraft and ships](docs/screenshots/hero-mock.jpg)
 <sub>Mock mode: a GPS-interference event over the Gulf of Oman, seen by aircraft (GPS quality collapses) and by ships (13–17 vessels “teleported” to one false spot inland) at the same time.</sub>
@@ -67,6 +68,8 @@ Around that:
 - **Stats** — active incidents, most-jammed areas, activity at Karachi, Gwadar, Jebel Ali, Mumbai… ports and airports.
 - **Weekly brief** — an auto-generated, intelligence-style report, exportable as **PDF or PNG**.
 - **Three modes** — `live` (real feeds), `replay` (a downloaded real day), `mock` (synthetic world with scripted events, no keys, no internet).
+- **Keyboard-driven** — <kbd>Space</kbd> play/pause · <kbd>←</kbd>/<kbd>→</kbd> step 5 min (<kbd>Shift</kbd> 1 h) ·
+  <kbd>J</kbd>/<kbd>K</kbd> next/previous incident · <kbd>1</kbd>–<kbd>5</kbd> layers · <kbd>L</kbd> live · <kbd>Esc</kbd> close · <kbd>?</kbd> help.
 
 ---
 
@@ -247,7 +250,7 @@ airsky/
 │   │   ├── stats.py, brief.py  stats panel and weekly brief
 │   │   ├── api/                REST + WebSocket routes
 │   │   └── static_data/        Natural Earth land/countries, OurAirports, ports & anchorages
-│   └── tests/                  45 pytest tests, incl. the full scripted scenario
+│   └── tests/                  47 pytest tests, incl. the full scripted scenario
 ├── frontend/src/
 │   ├── components/             MapView, LayerPanel, Timeline, AlertFeed, IncidentCard,
 │   │                           DetailPanel, StatsPanel, MiniMap, TopBar, StatusOverlay
@@ -283,16 +286,21 @@ Interactive docs at **http://localhost:8000/docs**. Times are epoch milliseconds
 ## Testing
 
 ```bash
-make test        # 45 tests, ~20 s
-make lint        # ruff (backend) + TypeScript strict (frontend)
+make test        # 47 backend tests (pytest, ~25 s) + 18 frontend tests (vitest)
+make lint        # ruff (backend) + strict TypeScript (frontend)
 ```
+
+[GitHub Actions](.github/workflows/ci.yml) runs the same checks on every push, then builds the Docker
+image and smoke-tests it.
 
 Every detector has small fixture tests with known answers (and negative cases), plus
 `tests/test_scenario.py`, which runs the whole synthetic world through the pipeline and checks that:
 the air + sea event becomes exactly **one** “Confirmed by air & sea” incident; ship spoofing off Mumbai
 with no air interference is **not** confirmed; only the scripted tanker is a dark ship (ships leaving
 coverage are not); the rendezvous pair, both aircraft-spoofing events and the 7700 emergency (with
-5 nearest ships) are found; and synthetic ships never sail deep inland.
+5 nearest ships) are found; and synthetic ships never sail deep inland. The same scenario was also swept
+across eight different start times (ship positions shift with the start time) to make sure the
+detectors' answers don't depend on luck.
 
 ---
 

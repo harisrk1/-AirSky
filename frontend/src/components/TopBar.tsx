@@ -29,9 +29,10 @@ interface Props {
   offline: boolean
   cursor: number | null
   live: boolean
+  onHelp?: () => void
 }
 
-export default function TopBar({ status, offline, cursor, live }: Props) {
+export default function TopBar({ status, offline, cursor, live, onHelp }: Props) {
   const mode = status ? MODE_STYLE[status.mode] : null
   return (
     <header className="panel scanlines pointer-events-auto flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-4">
@@ -89,6 +90,16 @@ export default function TopBar({ status, offline, cursor, live }: Props) {
               {label}
             </NavLink>
           ))}
+          {onHelp && (
+            <button
+              onClick={onHelp}
+              title="Keyboard shortcuts (?)"
+              className="hidden rounded px-2 py-1 text-slate-500 hover:text-sky sm:block"
+              aria-label="Keyboard shortcuts"
+            >
+              ?
+            </button>
+          )}
         </nav>
       </div>
     </header>
