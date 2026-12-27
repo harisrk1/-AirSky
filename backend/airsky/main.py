@@ -93,7 +93,11 @@ def create_app() -> FastAPI:
 
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str) -> FileResponse:
-            f = dist / path
+            f = (dist / path).resolve()
+            if not f.is_relative_to(dist.resolve()):
+                return FileResponse(dist / "index.html")
+            if path and f.is_dir() and (f / "index.html").is_file():
+                return FileResponse(f / "index.html")  # e.g. the 3D story at /3d/
             return FileResponse(f if path and f.is_file() else dist / "index.html")
 
     return app

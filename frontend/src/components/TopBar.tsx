@@ -93,6 +93,13 @@ export default function TopBar({ status, offline, cursor, live, onHelp }: Props)
               {label}
             </NavLink>
           ))}
+          <a
+            href={DEMO ? `${import.meta.env.BASE_URL}3d/` : 'https://harisrk1.github.io/-AirSky/3d/'}
+            title="The night GPS failed over the Gulf, told in 3D"
+            className="rounded px-2 py-1 uppercase tracking-wider text-slate-400 hover:text-slate-200"
+          >
+            3D story
+          </a>
           {onHelp && (
             <button
               onClick={onHelp}

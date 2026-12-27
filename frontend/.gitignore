@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 dist-demo/
+
+# demo data exported locally for development (CI exports it into dist-demo/)
+public/demo/

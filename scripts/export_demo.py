@@ -32,10 +32,12 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
+import h3  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from airsky.config import PACKAGE_DIR, Settings  # noqa: E402
 from airsky.engine import Engine, SourceStatus  # noqa: E402
+from airsky.geo import bearing_deg, haversine_km  # noqa: E402
 from airsky.ingest import adsb_replay  # noqa: E402
 from airsky.ingest.adsb_mock import MockSky  # noqa: E402
 from airsky.ingest.ais_mock import MockSea  # noqa: E402
@@ -89,6 +91,142 @@ def _thin(points: list[dict[str, Any]], every_ms: int, keep: Any) -> list[dict[s
             out.append(p)
             last_t = p["ts"]
     return out
+
+
+# --------------------------------------------------------------------------- #
+# One compact file for the 3D globe page (frontend/3d, read by src/globe/data.ts)
+# --------------------------------------------------------------------------- #
+TU_MS = 10_000  # globe times are stored in 10-second units after t0
+
+
+def _area(title: str) -> str:
+    return title.split(" — ", 1)[1] if " — " in title else title
+
+
+def _globe(name: str, e: Engine, first: int, last: int, air: dict[int, dict[str, Any]],
+           sea: dict[int, dict[str, Any]], jam: dict[int, dict[str, Any]],
+           incidents: list[dict[str, Any]]) -> dict[str, Any]:
+    """Everything the 3D page draws, in one small file.
+
+    Positions are hundredths of a degree (~1 km), altitudes are flight levels
+    (100 ft), times are 10-second units after `t0`. Each moving thing keeps a
+    flat list of samples so the page can interpolate it smoothly.
+    """
+    frames = list(range(first, last + 1, STEP_MS))
+
+    def tu(ms: float) -> int:
+        return round((ms - first) / TU_MS)
+
+    # Aircraft: [tu, lat, lon, FL, degraded] per sample
+    flat_air = {int(t): v for ch in air.values() for t, v in ch.items()}
+    ac: dict[str, dict[str, Any]] = {}
+    for t in frames:
+        for a in flat_air.get(t, []):
+            hx, cs, typ, lat, lon, alt, _ag, _gs, _trk, _nic, _nacp, _sq, ground, deg, emerg, ts = a
+            rec = ac.setdefault(hx, {"c": "", "y": typ or "", "e": 0, "p": []})
+            rec["c"] = rec["c"] or (cs or "").strip()
+            rec["e"] |= int(emerg)
+            s = [tu(ts), round(lat * 100), round(lon * 100), 0 if ground or alt is None else max(0, round(alt / 100)),
+                 int(deg)]
+            if rec["p"] and rec["p"][-5] == s[0]:
+                continue  # same report seen in two frames
+            rec["p"] += s
+    aircraft = [[hx, r["c"], r["y"], r["e"], r["p"]] for hx, r in ac.items() if len(r["p"]) >= 10]
+
+    # Ships (simulated world only): [tu, lat, lon, flagged] per sample
+    ships: list[list[Any]] = []
+    if sea:
+        flat_sea = {int(t): v for ch in sea.values() for t, v in ch.items()}
+        sh: dict[int, dict[str, Any]] = {}
+        for t in frames:
+            for x in flat_sea.get(t, []):
+                mmsi, nm, _st, label, lat, lon, _sog, _cog, _hd, ts, flagged = x
+                rec = sh.setdefault(int(mmsi), {"n": nm or "", "y": label or "", "p": []})
+                s = [tu(ts * 1000 if ts < 1e12 else ts), round(lat * 100), round(lon * 100), int(bool(flagged))]
+                if rec["p"] and rec["p"][-4] == s[0]:
+                    continue
+                rec["p"] += s
+        ships = [[m, r["n"], r["y"], r["p"]] for m, r in sh.items() if len(r["p"]) >= 8]
+
+    # Interference cells per frame: columns for levels 1–3, plus measured-clear and no-data cells
+    cells: list[str] = []
+    ci: dict[str, int] = {}
+
+    def cid(h: str) -> int:
+        if h not in ci:
+            ci[h] = len(cells)
+            cells.append(h)
+        return ci[h]
+
+    flat_jam = {int(t): v for ch in jam.values() for t, v in ch.items()}
+    jam_frames = []
+    for t in frames:
+        hot: list[int] = []
+        clear: list[int] = []
+        gaps: list[int] = []
+        for h3c, total, degraded, _ratio, lvl in sorted(flat_jam.get(t, [])):
+            if lvl in (1, 2, 3):
+                hot += [cid(h3c), total, degraded, lvl]
+            elif lvl == 0:
+                clear.append(cid(h3c))
+            else:
+                gaps.append(cid(h3c))
+        jam_frames.append({"i": hot, "c": clear, "n": gaps})
+
+    # The incidents the story and the explore mode point at
+    def base(i: dict[str, Any]) -> dict[str, Any]:
+        return {"id": i["id"], "type": i["type"], "start": i["start"], "end": i["end"],
+                "lat": round(i["lat"], 3), "lon": round(i["lon"], 3), "conf": i["confidence"],
+                "title": i["title"], "area": _area(i["title"]), "summary": i["summary"]}
+
+    out_inc: list[dict[str, Any]] = []
+    for i in incidents:
+        b, d = base(i), i.get("details") or {}
+        if i["type"] in ("spoof_air", "spoof_sea") and "spoofed_lat" in d:
+            b |= {"to": [round(d["spoofed_lat"], 3), round(d["spoofed_lon"], 3)], "nm": d.get("max_jump_nm"),
+                  "kt": d.get("max_speed_kt"), "n": len(i.get("entities") or []),
+                  "ids": [str(x["id"]) for x in (i.get("entities") or [])][:40]}
+        elif i["type"] == "jamming":
+            b |= {"cells": [cid(c) for c in i.get("cells") or []]}
+        elif i["type"] == "cross_domain":
+            b |= {"ships": d.get("ships"), "aircraft": d.get("aircraft"), "km": d.get("distance_km"),
+                  "cells": [cid(c) for c in i.get("cells") or []]}
+        elif i["type"] == "emergency":
+            b |= {"hex": d.get("hex"), "near": [[s["name"], s["distance_km"]] for s in d.get("nearest_ships", [])][:5]}
+        elif i["type"] == "dark_ship":
+            b |= {"mmsi": d.get("mmsi"), "silent_s": d.get("silent_s"),
+                  "back": [round(d.get("reappear_lat") or i["lat"], 3), round(d.get("reappear_lon") or i["lon"], 3)]}
+        elif i["type"] == "rendezvous":
+            b |= {"pair": [d.get("name_a"), d.get("name_b")], "min": d.get("duration_min")}
+        out_inc.append(b)
+
+    # Facts the story quotes, computed from exactly what the globe shows
+    jams = [i for i in incidents if i["type"] == "jamming"]
+    longest = max(jams, key=lambda i: i["end"] - i["start"]) if jams else None
+    jumps = [i for i in incidents if i["type"] == "spoof_air" and (i.get("details") or {}).get("max_jump_nm")]
+    biggest = max(jumps, key=lambda i: i["details"]["max_jump_nm"]) if jumps else None
+    n_pos = e.db.rows("SELECT count(*) AS n FROM aircraft_positions")[0]["n"]
+    facts: dict[str, Any] = {
+        "aircraft": len(ac), "positions": int(n_pos),
+        "episodes": len(jams), "spoofing": sum(1 for i in incidents if i["type"].startswith("spoof")),
+        "longest": longest and {"id": longest["id"], "min": round((longest["end"] - longest["start"]) / 60_000),
+                                "area": _area(longest["title"]), "lat": longest["lat"], "lon": longest["lon"]},
+        "jump": biggest and {"id": biggest["id"], "nm": biggest["details"]["max_jump_nm"],
+                             "kt": biggest["details"]["max_speed_kt"], "callsign": biggest["details"].get("callsign"),
+                             "start": biggest["start"]},
+    }
+    # Cell shapes for the page, so it needs no H3 library: centre, the bearing and the
+    # distance from the centre to the first corner (cells at this size are near-regular hexagons)
+    geo: list[int] = []
+    for c in cells:
+        lat, lon = h3.cell_to_latlng(c)
+        vlat, vlon = h3.cell_to_boundary(c)[0]
+        geo += [round(lat * 1000), round(lon * 1000), round(bearing_deg(lat, lon, vlat, vlon) * 10),
+                round(haversine_km(lat, lon, vlat, vlon) * 10)]
+
+    return {"v": 1, "ds": name, "t0": first, "tu": TU_MS, "step": STEP_MS, "n": len(frames),
+            "synthetic": name == "sim", "facts": facts, "cells": cells, "geo": geo, "jam": jam_frames,
+            "aircraft": aircraft, "ships": ships, "incidents": out_inc}
 
 
 # --------------------------------------------------------------------------- #
@@ -202,6 +340,7 @@ def export(name: str, e: Engine, out: Path) -> None:
     meta["status"]["start_at"] = start_at
     _write(d / "meta.json", meta)
     sizes["incidents"] += _write(d / "incidents.json", inc)
+    sizes["globe"] += _write(d / "globe.json", _globe(name, e, first, last, air, sea, jam, inc["incidents"]))
     details = {}
     for i in inc["incidents"]:
         det = get(f"/api/incidents/{i['id']}")

@@ -1,0 +1,271 @@
+import './setup'
+import '@fontsource-variable/geist'
+import './styles.css'
+import { LinearSRGBColorSpace } from 'three'
+import { cloneRig, lerpRig } from './camera'
+import { type Dataset, loadDataset } from './data'
+import type { LandData } from './earth'
+import landUrl from './assets/land.json?url'
+import { Explore } from './explore'
+import { duration, pktDay, pktTime, thousands, withArticle } from './format'
+import { buildShots, emptyView, Story } from './story'
+import { type View, World } from './world'
+
+const BASE = import.meta.env.BASE_URL
+const root = document.documentElement
+const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector(s) as T
+const $$ = <T extends Element = HTMLElement>(s: string) => [...document.querySelectorAll(s)] as T[]
+
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+const narrowQ = window.matchMedia('(max-aspect-ratio: 17/20)')
+
+function hasWebGL(): boolean {
+  try {
+    const c = document.createElement('canvas')
+    return !!c.getContext('webgl2')
+  } catch {
+    return false
+  }
+}
+
+/** Put the numbers from the data into the copy, so the words always match the globe. */
+function fillFacts(real: Dataset, world: World) {
+  const m = world.layers.real?.moments
+  const set = (k: string, v: string | null | undefined) => {
+    if (v) for (const el of $$(`[data-fact="${k}"]`)) el.textContent = v
+  }
+  const L = m?.longest
+  if (L) {
+    set('longest-dur', duration((L.end - L.start) / 60_000))
+    set('longest-area', withArticle(L.area))
+  }
+  const J = real.file.facts.jump
+  if (J) {
+    set('jump-nm', thousands(J.nm))
+    set('jump-kt', thousands(J.kt))
+    set('jump-callsign', J.callsign)
+    set('jump-time', pktTime(J.start))
+  }
+  const sim = world.layers.sim?.moments
+  if (sim?.shipSpoof) set('ships', String(sim.shipSpoof.inc.n))
+  if (sim?.confirm) set('conf', String(Math.round(sim.confirm.conf * 100)))
+}
+
+function mixView(a: View, b: View, t: number, out: View) {
+  lerpRig(a.rig, b.rig, t, out.rig)
+  for (const k of Object.keys(a) as (keyof View)[]) {
+    if (k === 'rig') continue
+    out[k] = a[k] + (b[k] - a[k]) * t
+  }
+}
+
+async function boot() {
+  root.classList.add('js')
+  const canvas = $<HTMLCanvasElement>('#globe')
+  if (!hasWebGL()) {
+    root.classList.remove('js')
+    canvas.hidden = true
+    $('.nogl').hidden = false
+    return
+  }
+
+  const world = new World(canvas, $('#places'))
+  if (import.meta.env.DEV) (window as unknown as { __airsky: World }).__airsky = world
+  world.renderer.outputColorSpace = LinearSRGBColorSpace
+  const sections = $$('[data-chapter]')
+  const story = new Story(sections, sections.map((s) => s.querySelector('.copy') as HTMLElement))
+  const veilL = $('.veil--l')
+  const veilR = $('.veil--r')
+  const hud = $('.hud')
+  const hudTime = $('.hud__time')
+  const hudCount = $('.hud__count')
+
+  const datasets: Partial<Record<'real' | 'sim', Dataset>> = {}
+  const base = emptyView({ lat: 21, lon: 61, dist: 4.6, tilt: 0, heading: 0, sx: 0, sy: 0.27 })
+  const explore = new Explore(
+    world,
+    {
+      root: $('#explore'),
+      play: $<HTMLButtonElement>('.dock__play'),
+      scrub: $<HTMLInputElement>('.dock__scrub input'),
+      clock: $('.dock__clock'),
+      count: $('.dock__count'),
+      dsButtons: $$<HTMLButtonElement>('.seg button'),
+      layerButtons: $$<HTMLButtonElement>('.toggles button'),
+      moments: $('.explore__moments'),
+      info: $('.info'),
+      hint: $('.explore__hint'),
+      simNote: $('.explore__simnote'),
+    },
+    () => datasets,
+    base,
+  )
+
+  let land: LandData
+  try {
+    const [l, real] = await Promise.all([
+      fetch(landUrl).then((r) => {
+        if (!r.ok) throw new Error(`land ${r.status}`)
+        return r.json() as Promise<LandData>
+      }),
+      loadDataset('real', BASE),
+    ])
+    land = l
+    datasets.real = real
+  } catch (e) {
+    console.error(e)
+    $('.nogl p').textContent = 'The globe’s data could not be loaded. Check your connection and reload, or open the 2D map.'
+    $('.nogl').hidden = false
+    return
+  }
+  const real = datasets.real
+  const big = Math.min(window.screen.width, window.screen.height) * (window.devicePixelRatio || 1) > 1100
+  world.earth.setLand(land, big ? 4096 : 2048)
+  world.addDataset(real)
+  story.setShots(buildShots(real, world.layers.real!.moments, null, null))
+  fillFacts(real, world)
+
+  loadDataset('sim', BASE)
+    .then((sim) => {
+      datasets.sim = sim
+      world.addDataset(sim)
+      story.setShots(buildShots(real, world.layers.real!.moments, sim, world.layers.sim!.moments))
+      fillFacts(real, world)
+      for (const b of $$<HTMLButtonElement>('.seg button')) b.disabled = false
+    })
+    .catch((e) => console.error('simulation data', e))
+
+  // ------------------------------------------------------------------------------------------ //
+  let last = performance.now()
+  let pS = story.position(window.scrollY, window.innerHeight)
+  let driftClock = 0
+  let intro = reduced.matches ? 1 : 0
+  let blend = 0 // 0 = story, 1 = explore
+  let lastChapter = -1
+  const shown = emptyView(cloneRig(base.rig))
+  const held = cloneRig(base.rig)
+  const introRig = { lat: 8, lon: 22, dist: 9, tilt: 0, heading: 0, sx: 0, sy: 0.27 }
+  const DRIFT_RATE = 90 // data seconds per second
+  const DRIFT_CAP = 30 * 60 // data seconds
+
+  const tick = (now: number) => {
+    const dt = Math.min(0.1, (now - last) / 1000)
+    last = now
+    const vh = window.innerHeight
+    const narrow = narrowQ.matches
+    const pRaw = story.position(window.scrollY, vh)
+    if (blend < 1) story.updateCopy(pRaw)
+
+    // the scene follows a damped copy of the scroll, so wheel steps glide
+    pS = reduced.matches ? pRaw : pS + (pRaw - pS) * (1 - Math.exp(-dt * 5))
+    let fr
+    if (reduced.matches) {
+      // no camera flights: hold each chapter's shot and cut between them
+      const c = Math.min(story.chapters - 1, Math.floor(pRaw))
+      Object.assign(held, story.frame(c + 0.5, narrow).view.rig)
+      fr = story.frame(pRaw, narrow)
+      Object.assign(fr.view.rig, held)
+      if (c !== lastChapter && lastChapter >= 0) canvas.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' })
+      lastChapter = c
+    } else {
+      fr = story.frame(pS, narrow)
+    }
+    const v = fr.view
+
+    // hero life: time runs on by itself and the planet sways a little
+    if (!reduced.matches && fr.drift > 0.001) driftClock += dt * fr.drift
+    const phase = (driftClock * DRIFT_RATE) % DRIFT_CAP
+    const wrapFade = Math.min(1, phase / 40, (DRIFT_CAP - phase) / 40)
+    v.rt += phase * 1000 * fr.drift
+    v.air *= 1 - fr.drift * (1 - wrapFade)
+    if (!reduced.matches) v.rig.lon += Math.sin(now / 1000 / 13) * 2.2 * fr.sway
+
+    // the opening: the planet swings in from deep space
+    if (intro < 1) {
+      intro = Math.min(1, intro + dt / 3.2)
+      const k = 1 - (1 - intro) ** 4
+      lerpRig(introRig, v.rig, k, v.rig)
+    }
+
+    // explore mode cross-fades with the story
+    const target = explore.active ? 1 : 0
+    blend += (target - blend) * (1 - Math.exp(-dt * 4))
+    if (Math.abs(target - blend) < 0.001) blend = target
+    let out: View = v
+    if (blend > 0) {
+      const ev = explore.frame(dt)
+      mixView(v, ev, blend, shown)
+      out = shown
+    }
+
+    world.render(out, dt, narrow)
+    veilL.style.opacity = String(Math.round(world.avoid.left * (1 - blend) * 100) / 100)
+    veilR.style.opacity = String(Math.round(world.avoid.right * (1 - blend) * 100) / 100)
+    if (explore.active) explore.afterRender()
+
+    // the time readout
+    const hudA = out.hud * (1 - blend)
+    hud.style.opacity = String(Math.round(hudA * 100) / 100)
+    if (hudA > 0.01) {
+      const simNow = out.sim > 0.5
+      const t = simNow ? out.st : out.rt
+      hudTime.textContent = simNow ? `Simulation · ${pktTime(t)}` : `${pktDay(t)} · ${pktTime(t)} PKT`
+      hudCount.textContent = `${thousands(world.degraded)} aircraft with degraded GPS`
+      hud.classList.toggle('is-sim', simNow)
+    }
+    requestAnimationFrame(tick)
+  }
+
+  // first frame drawn → fade the planet in
+  requestAnimationFrame((t) => {
+    last = t
+    tick(t)
+    requestAnimationFrame(() => root.classList.add('is-ready'))
+  })
+
+  // ------------------------------------------------------------------------------------------ //
+  let savedScroll = 0
+  const enter = () => {
+    if (explore.active) return
+    savedScroll = window.scrollY
+    const fr = story.frame(pS, narrowQ.matches)
+    root.classList.add('exploring')
+    explore.enter(fr.view)
+    if (location.hash !== '#explore') history.replaceState(null, '', '#explore')
+    $<HTMLButtonElement>('[data-back]').focus({ preventScroll: true })
+  }
+  const leave = () => {
+    if (!explore.active) return
+    explore.exit()
+    root.classList.remove('exploring')
+    window.scrollTo({ top: savedScroll, behavior: 'instant' })
+    history.replaceState(null, '', location.pathname + location.search)
+  }
+  for (const b of $$('[data-explore]')) b.addEventListener('click', enter)
+  $('[data-back]').addEventListener('click', leave)
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && explore.active) {
+      if (!$('.info').hidden) $<HTMLButtonElement>('.info__close').click()
+      else leave()
+    }
+  })
+  window.addEventListener('hashchange', () => (location.hash === '#explore' ? enter() : leave()))
+  if (location.hash === '#explore') enter()
+
+  const onResize = () => {
+    world.resize()
+    story.measure()
+  }
+  window.addEventListener('resize', onResize)
+  new ResizeObserver(() => story.measure()).observe(document.body)
+  document.fonts?.ready.then(() => story.measure())
+
+  // smooth anchor jumps to the top
+  $('.bar__mark').addEventListener('click', (e) => {
+    e.preventDefault()
+    if (explore.active) leave()
+    window.scrollTo({ top: 0, behavior: reduced.matches ? 'auto' : 'smooth' })
+  })
+}
+
+void boot()

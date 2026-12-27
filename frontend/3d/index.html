@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>AIRSKY in 3D: the night GPS failed over the Gulf</title>
+    <meta name="description" content="A 3D story built from real public aircraft data: how GPS jamming and spoofing over the Gulf of Oman showed up in the signals airliners broadcast, and how AIRSKY detects it." />
+    <meta property="og:title" content="AIRSKY in 3D: the night GPS failed over the Gulf" />
+    <meta property="og:description" content="Real public aircraft data, one night, a planet in your browser. Scroll the story, then explore the globe." />
+    <meta property="og:type" content="website" />
+  </head>
+  <body>
+    <a class="skip" href="#story">Skip to the story</a>
+    <canvas id="globe" aria-hidden="true"></canvas>
+    <div class="veil veil--l" aria-hidden="true"></div>
+    <div class="veil veil--r" aria-hidden="true"></div>
+    <div id="places" class="places" aria-hidden="true"></div>
+
+    <header class="bar">
+      <a class="bar__mark" href="#top" aria-label="AIRSKY, back to the top">AIRSKY</a>
+      <nav class="bar__nav" aria-label="Site">
+        <a href="../">2D map</a>
+        <a href="https://github.com/harisrk1/-AirSky/blob/main/docs/CASE_STUDY.md" rel="noopener">Case study</a>
+        <a href="https://github.com/harisrk1/-AirSky" rel="noopener">Code</a>
+        <button class="pill pill--small" type="button" data-explore>Explore the globe</button>
+      </nav>
+    </header>
+
+    <main id="story">
+      <section class="chapter chapter--hero" id="top" data-chapter>
+        <div class="copy copy--center">
+          <h1>The sky has a GPS&nbsp;problem.</h1>
+          <p class="lede">AIRSKY reads free, public aircraft and ship signals over Pakistan, the Arabian Sea and the Gulf, and shows <strong>where satellite navigation is being jammed or spoofed.</strong></p>
+          <p class="cue" aria-hidden="true">
+            Scroll to fly in
+            <svg viewBox="0 0 12 20" width="12" height="20"><path d="M6 1v17M1 13l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </p>
+        </div>
+      </section>
+
+      <section class="chapter" data-chapter>
+        <div class="copy copy--left">
+          <h2>Every airliner grades its own&nbsp;GPS.</h2>
+          <p class="lede">About once a second, aircraft broadcast where they are <strong>and how much they trust that position.</strong> AIRSKY collects these reports from adsb.lol, a free public network of receivers, and listens for the moment that trust drops.</p>
+          <p class="aside">Two scores do the work: NACp, how accurate the fix is, and NIC, how far off it could be. <span class="key key--air">Steady GPS</span> <span class="key key--deg">Degraded GPS</span></p>
+        </div>
+      </section>
+
+      <section class="chapter" data-chapter>
+        <div class="copy copy--left">
+          <h2>Then, over the Gulf, the trust&nbsp;collapsed.</h2>
+          <p class="lede">Real data from the night of 17 June 2025. Each column is a hexagon about 45&nbsp;km across where aircraft reported degraded GPS. <strong>The taller it stands, the more aircraft were affected.</strong></p>
+          <p class="aside"><span class="key key--low">Low</span> <span class="key key--med">Medium</span> <span class="key key--high">High</span></p>
+        </div>
+      </section>
+
+      <section class="chapter" data-chapter>
+        <div class="copy copy--right">
+          <h2><span data-fact="longest-dur">3 h 30 min</span> without a reliable&nbsp;fix.</h2>
+          <p class="lede">The longest episode in these twelve hours, over <span data-fact="longest-area">the Gulf of Oman</span>. AIRSKY joins neighbouring cells into one incident and keeps it open while the interference flickers, <strong>so one event raises one alert, not hundreds.</strong></p>
+        </div>
+      </section>
+
+      <section class="chapter" data-chapter>
+        <div class="copy copy--left">
+          <h2><span data-fact="jump-nm">411</span> nautical miles between two&nbsp;reports.</h2>
+          <p class="lede">At <span data-fact="jump-time">01:58</span> Pakistan time, flight <span data-fact="jump-callsign">JZR6137</span> reported a position deep inside Iran, then its next report was back over the Gulf of Oman. <strong>That implies <span data-fact="jump-kt">15,696</span> knots. Aircraft can’t do that. Spoofed GPS can.</strong></p>
+        </div>
+      </section>
+
+      <section class="chapter" data-chapter>
+        <div class="copy copy--right">
+          <h2>Honest about what it can’t&nbsp;see.</h2>
+          <p class="lede">Where fewer than three aircraft pass through a cell, AIRSKY says “no data” instead of calling it clear. <strong>Faint hexagons were checked and clean. Striped ones had too little traffic to tell.</strong></p>
+          <p class="aside"><span class="key key--clean">Checked, clean</span> <span class="key key--gap">No data</span></p>
+        </div>
+      </section>
+
+      <section class="chapter" data-chapter>
+        <div class="copy copy--left">
+          <h2>Ships can confirm&nbsp;it.</h2>
+          <p class="lede">In a simulation of the same kind of event, <span data-fact="ships">13</span> ships suddenly reported the same false spot while aircraft overhead lost GPS. <strong>Two independent sensors, one cause: AIRSKY rates it <span data-fact="conf">99</span>% confident.</strong></p>
+          <p class="aside"><span class="key key--ship">Ship (simulated)</span> <span class="key key--spoof">Spoofed position</span> This chapter is simulated: no free live ship feed covers this area.</p>
+        </div>
+      </section>
+
+      <section class="chapter" data-chapter>
+        <div class="copy copy--right">
+          <h2>Fewer, better&nbsp;alerts.</h2>
+          <p class="lede">Every rule was tuned against a full real day of data. The jamming detector went from <strong>417 incidents to 25</strong>, and spoofing indications from <strong>403 to 79</strong>, because one aircraft crossing four cells now counts once, and a hot day’s normal GPS altitude offset no longer looks like an attack.</p>
+          <p class="aside">Every change, and why, is written down in the case study.</p>
+        </div>
+      </section>
+
+      <section class="chapter chapter--end" data-chapter>
+        <div class="copy copy--center copy--top">
+          <h2>Now explore it&nbsp;yourself.</h2>
+          <p class="lede">Turn the globe, play the night forward, and tap any column, aircraft or ship <strong>to see what AIRSKY saw.</strong></p>
+          <div class="cta">
+            <button class="pill" type="button" data-explore>Explore the globe</button>
+            <a class="more" href="../">Open the 2D map<svg viewBox="0 0 8 14" width="7" height="12" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+            <a class="more" href="https://github.com/harisrk1/-AirSky/blob/main/docs/CASE_STUDY.md" rel="noopener">Read the case study<svg viewBox="0 0 8 14" width="7" height="12" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Aircraft positions from <a href="https://adsb.lol" rel="noopener">adsb.lol</a>, licensed under the <a href="https://opendatacommons.org/licenses/odbl/" rel="noopener">ODbL</a>. Ships are simulated. Coastlines from Natural Earth. Times are Pakistan time (UTC+5).</p>
+      <p>AIRSKY is informational and not for navigation. Designed and built by <a href="https://github.com/harisrk1" rel="noopener">harisrk1</a> with Claude Code as AI pair programmer. <a href="https://github.com/harisrk1/-AirSky" rel="noopener">Source on GitHub</a>.</p>
+    </footer>
+
+    <div class="hud" aria-hidden="true">
+      <span class="hud__time">17 Jun · 17:05 PKT</span>
+      <span class="hud__count"></span>
+      <span class="hud__sim">Simulated data</span>
+    </div>
+
+    <div id="explore" class="explore" hidden>
+      <button class="explore__back" type="button" data-back>
+        <svg viewBox="0 0 8 14" width="7" height="12" aria-hidden="true"><path d="M7 1L1 7l6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Back to the story
+      </button>
+      <div class="explore__moments" role="group" aria-label="Fly to"></div>
+
+      <div class="explore__side">
+        <div class="seg" role="group" aria-label="Data">
+          <button type="button" data-ds="real" aria-pressed="true">Real day</button>
+          <button type="button" data-ds="sim" aria-pressed="false">Simulation</button>
+        </div>
+        <p class="explore__simnote" hidden>Simulated aircraft and ships. No free live ship feed covers this area.</p>
+        <div class="toggles" role="group" aria-label="Layers">
+          <button type="button" data-layer="air" aria-pressed="true"><i class="dot dot--air"></i>Aircraft</button>
+          <button type="button" data-layer="cols" aria-pressed="true"><i class="dot dot--cols"></i>Interference</button>
+          <button type="button" data-layer="ships" aria-pressed="true" hidden><i class="dot dot--ship"></i>Ships</button>
+          <button type="button" data-layer="gaps" aria-pressed="false"><i class="dot dot--gap"></i>Coverage</button>
+        </div>
+      </div>
+
+      <aside class="info" hidden aria-live="polite">
+        <button type="button" class="info__close" aria-label="Close">
+          <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+        <h3 class="info__title"></h3>
+        <dl></dl>
+        <p class="info__note"></p>
+      </aside>
+
+      <p class="explore__hint">Drag to turn. Scroll or pinch to zoom. Right-drag or two fingers to tilt.</p>
+
+      <div class="dock">
+        <button type="button" class="dock__play" aria-label="Play" aria-pressed="false">
+          <svg class="i-play" viewBox="0 0 14 16" width="13" height="15" aria-hidden="true"><path d="M2 1.5v13l11-6.5z" fill="currentColor"/></svg>
+          <svg class="i-pause" viewBox="0 0 14 16" width="13" height="15" aria-hidden="true"><path d="M3 1.5h2.6v13H3zM8.4 1.5H11v13H8.4z" fill="currentColor"/></svg>
+        </button>
+        <label class="dock__scrub">
+          <span class="sr">Time</span>
+          <input type="range" min="0" max="720" step="1" value="0" />
+        </label>
+        <p class="dock__read"><span class="dock__clock">17 Jun · 17:05 PKT</span><span class="dock__count"></span></p>
+      </div>
+    </div>
+
+    <div class="nogl" hidden>
+      <p>This page needs WebGL to draw the globe, and this browser doesn’t offer it. The story above still reads in full, and the <a href="../">2D map</a> works everywhere.</p>
+    </div>
+
+    <script type="module" src="/src/globe/main.ts"></script>
+  </body>
+</html>
