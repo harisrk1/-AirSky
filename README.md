@@ -15,9 +15,11 @@ Its signature feature: interference that is **confirmed by both air and sea at o
 ![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
 ![MapLibre](https://img.shields.io/badge/MapLibre-deck.gl-0B1220)
 [![CI](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml/badge.svg)](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-48%20backend%20%C2%B7%2018%20frontend-2dd4bf)
+![Tests](https://img.shields.io/badge/tests-49%20backend%20%C2%B7%2030%20frontend-2dd4bf)
 
 ### ▶ [Open the live demo](https://harisrk1.github.io/-AirSky/) — no install, runs in your browser
+
+### ▶ [See the story in 3D](https://harisrk1.github.io/-AirSky/3d/) — the night GPS failed over the Gulf, on a globe you can scroll through and then explore
 
 ![AIRSKY — an interference event confirmed by both aircraft and ships](docs/screenshots/hero-mock.jpg)
 <sub>Mock mode: a GPS-interference event over the Gulf of Oman, seen by aircraft (GPS quality collapses) and by ships (13–17 vessels “teleported” to one false spot inland) at the same time.</sub>
@@ -119,6 +121,14 @@ Israel–Iran conflict, when widespread GNSS interference was reported across th
 It is pre-computed by AIRSKY's own API ([`scripts/export_demo.py`](scripts/export_demo.py)) and rebuilt
 by [GitHub Actions](.github/workflows/demo.yml) on every push, so it needs no server. Map frames are
 5 minutes apart, so playback steps rather than glides; run AIRSKY yourself for live data.
+
+**[harisrk1.github.io/-AirSky/3d](https://harisrk1.github.io/-AirSky/3d/)** tells the same data as a
+scroll story on a WebGL globe (three.js): it flies from space to the Gulf of Oman, plays the real night of
+17 June 2025 (the 3 h 30 min episode, the 411 nm position jump, the cells with no data), shows the
+simulated air-and-sea confirmation, then hands you the globe to turn, zoom, play and tap. Every number
+in its copy is filled from the exported data, and the simulated chapter is labelled on screen. It needs
+WebGL; without it the story still reads in full. With *reduce motion* switched on, the camera cuts
+between chapters instead of flying.
 
 ### Option 1 — Docker (one command)
 
@@ -280,8 +290,13 @@ airsky/
 │   │                           DetailPanel, StatsPanel, MiniMap, TopBar, StatusOverlay
 │   ├── pages/                  MapPage, BriefPage, AboutPage
 │   ├── hooks/                  useStatus, useLive (WebSocket), useTimeline, useFetch
-│   └── lib/                    deck.gl layers, basemap, icons, theme, formatting (PKT)
-├── scripts/                    download_history.py, seed_mock.py, build_static_data.py, dev.sh
+│   ├── lib/                    deck.gl layers, basemap, icons, theme, formatting (PKT)
+│   └── globe/                  the 3D story (three.js, no framework): earth, layers (aircraft,
+│                               ships, interference columns, coverage tiles, arcs), camera,
+│                               story chapters, explore mode
+├── frontend/3d/index.html      the 3D story page (a second Vite entry)
+├── scripts/                    download_history.py, seed_mock.py, build_static_data.py, dev.sh,
+│                               export_demo.py (static demo + globe.json), build_globe_land.py
 ├── data/                       local data (git-ignored) + committed samples/
 ├── docs/                       DEPLOY.md, screenshots
 ├── Dockerfile, docker-compose.yml, Makefile, .env.example

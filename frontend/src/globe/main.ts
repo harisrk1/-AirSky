@@ -6,7 +6,7 @@ import { cloneRig, lerpRig } from './camera'
 import { type Dataset, loadDataset } from './data'
 import type { LandData } from './earth'
 import landUrl from './assets/land.json?url'
-import { Explore } from './explore'
+import { dip, Explore } from './explore'
 import { duration, pktDay, pktTime, thousands, withArticle } from './format'
 import { buildShots, emptyView, Story } from './story'
 import { type View, World } from './world'
@@ -17,6 +17,8 @@ const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector
 const $$ = <T extends Element = HTMLElement>(s: string) => [...document.querySelectorAll(s)] as T[]
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+/** dev only: `?still` stops the hero's idle motion, so tools that wait for a page at rest can capture it */
+const still = import.meta.env.DEV && new URLSearchParams(location.search).has('still')
 const narrowQ = window.matchMedia('(max-aspect-ratio: 17/20)')
 
 function hasWebGL(): boolean {
@@ -39,6 +41,10 @@ function fillFacts(real: Dataset, world: World) {
     set('longest-dur', duration((L.end - L.start) / 60_000))
     set('longest-area', withArticle(L.area))
   }
+  set('episodes', thousands(real.file.facts.episodes))
+  const flagged = new Set<number>()
+  for (const fr of real.file.jam) for (let j = 0; j < fr.i.length; j += 4) flagged.add(fr.i[j])
+  set('flagged-cells', thousands(flagged.size))
   const J = real.file.facts.jump
   if (J) {
     set('jump-nm', thousands(J.nm))
@@ -90,6 +96,7 @@ async function boot() {
       scrub: $<HTMLInputElement>('.dock__scrub input'),
       clock: $('.dock__clock'),
       count: $('.dock__count'),
+      credit: $('.dock__credit'),
       dsButtons: $$<HTMLButtonElement>('.seg button'),
       layerButtons: $$<HTMLButtonElement>('.toggles button'),
       moments: $('.explore__moments'),
@@ -138,15 +145,16 @@ async function boot() {
   // ------------------------------------------------------------------------------------------ //
   let last = performance.now()
   let pS = story.position(window.scrollY, window.innerHeight)
-  let driftClock = 0
-  let intro = reduced.matches ? 1 : 0
+  const DRIFT_RATE = 90 // data seconds per second
+  const DRIFT_CAP = 30 * 60 // data seconds
+  // (in `still` mode, park the idle clock mid-loop, where the aircraft are fully shown)
+  let driftClock = still ? DRIFT_CAP / 2 / DRIFT_RATE : 0
+  let intro = reduced.matches || still ? 1 : 0
   let blend = 0 // 0 = story, 1 = explore
   let lastChapter = -1
   const shown = emptyView(cloneRig(base.rig))
   const held = cloneRig(base.rig)
   const introRig = { lat: 8, lon: 22, dist: 9, tilt: 0, heading: 0, sx: 0, sy: 0.27 }
-  const DRIFT_RATE = 90 // data seconds per second
-  const DRIFT_CAP = 30 * 60 // data seconds
 
   const tick = (now: number) => {
     const dt = Math.min(0.1, (now - last) / 1000)
@@ -154,10 +162,10 @@ async function boot() {
     const vh = window.innerHeight
     const narrow = narrowQ.matches
     const pRaw = story.position(window.scrollY, vh)
-    if (blend < 1) story.updateCopy(pRaw)
-
-    // the scene follows a damped copy of the scroll, so wheel steps glide
-    pS = reduced.matches ? pRaw : pS + (pRaw - pS) * (1 - Math.exp(-dt * 5))
+    // The words fade with the real scroll position, because they physically move with it (sticky);
+    // the scene follows a damped copy, so wheel steps glide, tight enough to stay with the words.
+    if (blend < 1) story.updateCopy(pRaw, narrow)
+    pS = reduced.matches ? pRaw : pS + (pRaw - pS) * (1 - Math.exp(-dt * 6.5))
     let fr
     if (reduced.matches) {
       // no camera flights: hold each chapter's shot and cut between them
@@ -165,7 +173,7 @@ async function boot() {
       Object.assign(held, story.frame(c + 0.5, narrow).view.rig)
       fr = story.frame(pRaw, narrow)
       Object.assign(fr.view.rig, held)
-      if (c !== lastChapter && lastChapter >= 0) canvas.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' })
+      if (c !== lastChapter && lastChapter >= 0) dip(canvas)
       lastChapter = c
     } else {
       fr = story.frame(pS, narrow)
@@ -173,12 +181,12 @@ async function boot() {
     const v = fr.view
 
     // hero life: time runs on by itself and the planet sways a little
-    if (!reduced.matches && fr.drift > 0.001) driftClock += dt * fr.drift
+    if (!reduced.matches && !still && fr.drift > 0.001) driftClock += dt * fr.drift
     const phase = (driftClock * DRIFT_RATE) % DRIFT_CAP
     const wrapFade = Math.min(1, phase / 40, (DRIFT_CAP - phase) / 40)
     v.rt += phase * 1000 * fr.drift
     v.air *= 1 - fr.drift * (1 - wrapFade)
-    if (!reduced.matches) v.rig.lon += Math.sin(now / 1000 / 13) * 2.2 * fr.sway
+    if (!reduced.matches && !still) v.rig.lon += Math.sin(now / 1000 / 13) * 2.2 * fr.sway
 
     // the opening: the planet swings in from deep space
     if (intro < 1) {
@@ -189,8 +197,13 @@ async function boot() {
 
     // explore mode cross-fades with the story
     const target = explore.active ? 1 : 0
-    blend += (target - blend) * (1 - Math.exp(-dt * 4))
-    if (Math.abs(target - blend) < 0.001) blend = target
+    if (reduced.matches) {
+      if (blend !== target) dip(canvas)
+      blend = target
+    } else {
+      blend += (target - blend) * (1 - Math.exp(-dt * 4))
+      if (Math.abs(target - blend) < 0.001) blend = target
+    }
     let out: View = v
     if (blend > 0) {
       const ev = explore.frame(dt)

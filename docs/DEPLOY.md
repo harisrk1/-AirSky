@@ -18,6 +18,13 @@ GitHub serves it at **https://harisrk1.github.io/-AirSky/** (Settings → Pages 
 
 Build it locally: `cd frontend && npm run build:demo && python ../scripts/export_demo.py --out dist-demo/demo`.
 
+The same build includes the 3D story at **/-AirSky/3d/** (`frontend/3d/index.html`, a second Vite entry).
+It reads `demo/real/globe.json` and `demo/sim/globe.json`, which `export_demo.py` writes next to the map
+data. Its world outline, `frontend/src/globe/assets/land.json`, is committed; rebuild it with
+`python scripts/build_globe_land.py` (Natural Earth via world-atlas, public domain). To work on it locally,
+export the data once into `frontend/public/demo` (`python ../scripts/export_demo.py --out public/demo`
+from `frontend/`), run `npm run dev` and open http://localhost:5173/3d/. In Docker, the backend serves it at `/3d/`.
+
 ---
 
 ## Option A — one container (recommended)

@@ -6,6 +6,13 @@ import { duration, pktDay, pktTime, thousands } from './format'
 import { peakTime } from './story'
 import type { View, World } from './world'
 
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+/** Reduced motion: instead of flying, the view cuts, with the same short fade the story uses. */
+export function dip(el: HTMLElement) {
+  el.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' })
+}
+
 /**
  * Free exploration: drag to turn the globe, pinch or scroll to zoom, right-drag (or two fingers)
  * to tilt and turn, scrub or play the timeline, switch between the real day and the simulation,
@@ -20,6 +27,7 @@ interface Ui {
   scrub: HTMLInputElement
   clock: HTMLElement
   count: HTMLElement
+  credit: HTMLElement
   dsButtons: HTMLButtonElement[]
   layerButtons: HTMLButtonElement[]
   moments: HTMLElement
@@ -34,8 +42,9 @@ export class Explore {
   active = false
   ds: Name = 'real'
   readonly time: Record<Name, number> = { real: 0, sim: 0 }
-  readonly on = { air: 1, cols: 1, ships: 1, gaps: 0 }
-  private shown = { air: 1, cols: 1, ships: 1, gaps: 0, sim: 0, jump: 0, shipArcs: 0 }
+  // coverage is on from the start: a blank patch must never read as clear sky
+  readonly on = { air: 1, cols: 1, ships: 1, gaps: 1 }
+  private shown = { air: 1, cols: 1, ships: 1, gaps: 1, sim: 0, jump: 0, shipArcs: 0 }
   private target: Rig = { lat: 23, lon: 61, dist: 1.6, tilt: 20, heading: 0, sx: 0, sy: 0 }
   private rig: Rig = cloneRig(this.target)
   private readonly v: View
@@ -96,7 +105,8 @@ export class Explore {
       this.time[this.ds] = t
       this.syncScrub()
     }
-    // inertia after a drag
+    // inertia after a drag (none with reduced motion: the globe stops where it is let go)
+    if (reduced.matches) this.vel.n = this.vel.e = 0
     if (this.pointers.size === 0 && (Math.abs(this.vel.n) > 1e-4 || Math.abs(this.vel.e) > 1e-4)) {
       this.target.lat = clamp(this.target.lat + this.vel.n * dt, -75, 75)
       this.target.lon += this.vel.e * dt
@@ -104,7 +114,7 @@ export class Explore {
       this.vel.n *= k
       this.vel.e *= k
     }
-    lerpRig(this.rig, this.target, 1 - Math.exp(-dt * 9), this.rig)
+    lerpRig(this.rig, this.target, reduced.matches ? 1 : 1 - Math.exp(-dt * 9), this.rig)
     const ease = 1 - Math.exp(-dt * 6)
     const s = this.shown
     s.air += (this.on.air - s.air) * ease
@@ -148,7 +158,8 @@ export class Explore {
     const ds = this.data()[this.ds]
     if (!ds) return
     const t = this.time[this.ds]
-    this.ui.clock.textContent = `${pktDay(t)} · ${pktTime(t)} PKT`
+    // simulated data gets no calendar date
+    this.ui.clock.textContent = this.ds === 'sim' ? `Simulation · ${pktTime(t)}` : `${pktDay(t)} · ${pktTime(t)} PKT`
     const n = this.world.degraded
     this.ui.count.textContent = `${thousands(n)} aircraft with degraded GPS`
   }
@@ -295,6 +306,7 @@ export class Explore {
 
   private go(rig: Rig, time?: number) {
     this.target = { ...rig, sx: 0, sy: 0 }
+    if (reduced.matches) dip(this.world.renderer.domElement)
     this.vel.n = this.vel.e = 0
     if (time !== undefined) {
       this.time[this.ds] = time
@@ -334,6 +346,8 @@ export class Explore {
     const shipsBtn = this.ui.layerButtons.find((b) => b.dataset.layer === 'ships')
     if (shipsBtn) shipsBtn.hidden = this.ds !== 'sim'
     this.ui.simNote.hidden = this.ds !== 'sim'
+    this.ui.credit.textContent =
+      this.ds === 'sim' ? 'Aircraft and ships simulated · Land: Natural Earth' : 'Aircraft: adsb.lol (ODbL) · Land: Natural Earth'
     this.renderPlay()
     // moments to fly to
     this.ui.moments.replaceChildren(

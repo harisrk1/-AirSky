@@ -67,8 +67,9 @@ export const AIRCRAFT_STYLE: LightsStyle = {
 
 export const SHIP_STYLE: LightsStyle = {
   normal: new Color('#64d2ff'),
-  flagged: new Color('#ff9f0a'),
-  headSize: 6.5,
+  // a ship stays a ship when its position is spoofed: the orange arc to the false spot tells that part
+  flagged: new Color('#b4ecff'),
+  headSize: 7.5,
   trailSize: 2.6,
   trailCount: 8,
   trailStep: 18,

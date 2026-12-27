@@ -62,7 +62,7 @@ export class Labels {
    * `alpha` is the layer's opacity; `dist` the camera's distance from the ground; `avoid` keeps
    * labels out from under the story copy (weights for the left half, the right half, the top half).
    */
-  update(cam: PerspectiveCamera, w: number, h: number, alpha: number, dist: number, avoid = { left: 0, right: 0, top: 0 }) {
+  update(cam: PerspectiveCamera, w: number, h: number, alpha: number, dist: number, avoid = { left: 0, right: 0, top: 0, bottom: 0 }) {
     const country = alpha * smoothstep(3.2, 2.2, dist) * smoothstep(0.08, 0.2, dist)
     const sea = alpha * smoothstep(2.6, 1.6, dist) * smoothstep(0.06, 0.14, dist)
     const city = alpha * smoothstep(1.1, 0.6, dist)
@@ -79,13 +79,20 @@ export class Labels {
         this.p.copy(it.pos).project(cam)
         const x = (this.p.x * 0.5 + 0.5) * w
         const y = (-this.p.y * 0.5 + 0.5) * h
-        a *= 1 - avoid.left * (1 - smoothstep(w * 0.48, w * 0.57, x))
-        a *= 1 - avoid.right * (1 - smoothstep(w * 0.52, w * 0.43, x))
+        // the label's own box: cities hang to the right of their dot, the rest are centred
+        const x0 = it.kind === 'city' ? x - 6 : x - it.w / 2
+        const x1 = it.kind === 'city' ? x + 7 + it.w : x0 + it.w
+        // keep the whole box off the side the words are on
+        a *= 1 - avoid.left * (1 - smoothstep(w * 0.47, w * 0.53, x0))
+        a *= 1 - avoid.right * (1 - smoothstep(w * 0.5, w * 0.44, x1))
         a *= 1 - avoid.top * (1 - smoothstep(h * 0.44, h * 0.54, y))
+        // and clear of the time readout along the bottom edge
+        a *= 1 - avoid.bottom * smoothstep(h - 84, h - 60, y)
         // a label that would sit on one already placed waits its turn
-        const cx = it.kind === 'city' ? x + it.w / 2 : x
+        const cx = (x0 + x1) / 2
         if (a > 0.05 && this.placed.some((p) => Math.abs(p.x - cx) < (p.w + it.w) / 2 && Math.abs(p.y - y) < (p.h + it.h) / 2)) a = 0
-        if (x < -100 || x > w + 100 || y < -40 || y > h + 40) a = 0
+        // never a name cut off by the edge of the screen
+        if (x0 < 6 || x1 > w - 6 || y < 12 || y > h - 12) a = 0
         else it.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
         if (a > 0.05) this.placed.push({ x: cx, y, w: it.w, h: it.h })
       }

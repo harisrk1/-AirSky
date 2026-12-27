@@ -34,12 +34,12 @@ interface Key {
 
 export const emptyView = (rig: Rig): View => ({
   rig, rt: 0, st: 0, sim: 0, air: 0, trail: 0, cols: 0, clean: 0, gaps: 0, ships: 0, labels: 0,
-  jump: 0, shipArcs: 0, fCells: 0, fAir: 0, fShips: 0, hud: 0,
+  jump: 0, shipArcs: 0, fCells: 0, fAir: 0, fShips: 0, hud: 0, tally: 0,
 })
 
 const NUMERIC: (keyof Omit<View, 'rig'>)[] = [
   'rt', 'st', 'sim', 'air', 'trail', 'cols', 'clean', 'gaps', 'ships', 'labels', 'jump', 'shipArcs',
-  'fCells', 'fAir', 'fShips', 'hud',
+  'fCells', 'fAir', 'fShips', 'hud', 'tally',
 ]
 
 export interface StoryFrame {
@@ -144,12 +144,20 @@ export class Story {
   }
 
   /** Fade and lift each chapter's copy from the real (unsmoothed) story position. */
-  updateCopy(p: number) {
+  updateCopy(p: number, narrow = false) {
     const last = this.copies.length - 1
+    // The words are pinned (sticky) from about 0.23 to 0.77 of their chapter. They are readable the
+    // moment their headline rises over the bottom edge, and gone before it slides under the bar on the
+    // way out, so whatever text is on screen is legible wherever a scroll or a page jump lands.
+    // (On phones the copy sits right under the bar: it arrives earlier and leaves sooner.)
+    const i0 = narrow ? -0.19 : -0.125
+    const i1 = narrow ? -0.12 : -0.06
+    const o0 = narrow ? 0.71 : 0.76
+    const o1 = narrow ? 0.78 : 0.84
     this.copies.forEach((el, i) => {
       const local = p - i
-      const inA = i === 0 ? 1 : smoothstep(0.08, 0.24, local)
-      const outA = i === last ? 1 : 1 - smoothstep(i === 0 ? 0.38 : 0.76, i === 0 ? 0.6 : 0.92, local)
+      const inA = i === 0 ? 1 : smoothstep(i0, i1, local)
+      const outA = i === last ? 1 : 1 - smoothstep(i === 0 ? 0.38 : o0, i === 0 ? 0.6 : o1, local)
       const a = Math.min(inA, outA)
       const lift = (1 - inA) * 28 - (1 - outA) * 28
       const q = Math.round(a * 1000) / 1000
@@ -213,8 +221,8 @@ export function buildShots(real: Dataset, mr: Moments, sim: Dataset | null, ms: 
   return [
     // 0 · hero: the night side of the planet, aircraft drifting
     [
-      { at: 0.25, rig: R(21, 61, 4.9, 0, 0, 0, 0.31), m: { dist: 3.1, sy: 0.25 }, view: { ...air, rt: start, labels: 0 }, drift: 1, sway: 1 },
-      { at: 0.5, rig: R(21.5, 61, 4.4, 0, 0, 0, 0.27), m: { dist: 2.9, sy: 0.23 }, view: { ...air, rt: start }, drift: 1, sway: 1 },
+      { at: 0.25, rig: R(11, 62, 2.6, 0, 0, 0, 0.43), m: { dist: 2.7, sy: 0.3 }, view: { ...air, rt: start, labels: 0 }, drift: 1, sway: 1 },
+      { at: 0.5, rig: R(13, 62, 2.3, 0, 0, 0, 0.4), m: { dist: 2.5, sy: 0.28 }, view: { ...air, rt: start }, drift: 1, sway: 1 },
     ],
     // 1 · every airliner grades its own GPS
     [
@@ -239,22 +247,23 @@ export function buildShots(real: Dataset, mr: Moments, sim: Dataset | null, ms: 
     ],
     // 5 · honest about what it can't see
     [
-      { at: 0.25, rig: R(20.5, 63, 1.75, 10, 0, -0.15, 0), m: { dist: 1.9, sx: 0, sy: 0.2 }, view: { air: 0.55, trail: 0.6, rt: jAt + 30 * MIN, cols: 0.55, clean: 1, gaps: 1, labels: 0.8, hud: 1 } },
-      { at: 0.75, rig: R(20.5, 64.2, 1.7, 12, 2, -0.15, 0), m: { dist: 1.8, sx: 0, sy: 0.2 }, view: { air: 0.55, trail: 0.6, rt: end - 10 * MIN, cols: 0.55, clean: 1, gaps: 1, labels: 0.8, hud: 1 } },
+      { at: 0.25, rig: R(22.6, 57.4, 1.05, 30, 6, -0.15, 0.02), m: { dist: 1.15, sx: 0, sy: 0.2 }, view: { air: 0.5, trail: 0.5, rt: jAt + 30 * MIN, cols: 0.5, clean: 1, gaps: 1, labels: 0.8, hud: 1 } },
+      { at: 0.75, rig: R(22.9, 58.2, 0.95, 34, -4, -0.15, 0.02), m: { dist: 1.05, sx: 0, sy: 0.2 }, view: { air: 0.5, trail: 0.5, rt: end - 10 * MIN, cols: 0.5, clean: 1, gaps: 1, labels: 0.8, hud: 1 } },
     ],
     // 6 · ships can confirm it (simulation)
     [
-      { at: 0.25, rig: R(sla - 0.32, slo + 0.05, 0.1, 40, 12, 0.16, 0.05), m: { dist: 0.11, sx: 0, sy: 0.19 }, view: { ...air, air: 0.8, ships: 1, sim: 1, rt: end - 10 * MIN, st: sStart, cols: 0.4, fShips: 1, labels: 1, hud: 1 } },
-      { at: 0.75, rig: R(sla - 0.3, slo, 0.085, 44, -10, 0.16, 0.05), m: { dist: 0.095, sx: 0, sy: 0.19 }, view: { ...air, air: 0.8, ships: 1, sim: 1, rt: peak, st: sEnd, cols: 0.4, fShips: 1, shipArcs: 1, labels: 1, hud: 1 } },
+      { at: 0.25, rig: R(sla - 0.5, slo + 0.15, 0.34, 28, 10, 0.16, 0.04), m: { dist: 0.36, sx: 0, sy: 0.2 }, view: { ...air, ships: 1, sim: 1, rt: end - 10 * MIN, st: sStart, cols: 1, fShips: 1, labels: 1, hud: 1 } },
+      { at: 0.75, rig: R(sla - 0.45, slo, 0.28, 32, -8, 0.16, 0.04), m: { dist: 0.3, sx: 0, sy: 0.2 }, view: { ...air, ships: 1, sim: 1, rt: peak, st: sEnd, cols: 1, fShips: 1, shipArcs: 1, labels: 1, hud: 1 } },
     ],
     // 7 · fewer, better alerts
     [
-      { at: 0.25, rig: R(22, 61.5, 2.5, 0, 0, -0.2, 0), m: { dist: 2.8, sx: 0, sy: 0.24 }, view: { ...air, sim: 0, rt: peak, st: sEnd, cols: 1, labels: 0.5 } },
-      { at: 0.75, rig: R(22, 63.5, 2.4, 4, 0, -0.2, 0), m: { dist: 2.7, sx: 0, sy: 0.24 }, view: { ...air, sim: 0, rt: peak, st: sEnd, cols: 1, labels: 0.5 } },
+      { at: 0.2, rig: R(24.2, 58.6, 1.55, 30, -10, -0.2, 0.02), m: { dist: 1.7, sx: 0, sy: 0.22 }, view: { air: 0.35, trail: 0.4, sim: 0, rt: peak, st: sEnd, cols: 1, labels: 0.6, tally: 0 } },
+      { at: 0.75, rig: R(24, 59.6, 1.35, 38, 6, -0.2, 0.02), m: { dist: 1.5, sx: 0, sy: 0.22 }, view: { air: 0.35, trail: 0.4, sim: 0, rt: peak, st: sEnd, cols: 1, labels: 0.6, tally: 1 } },
     ],
     // 8 · explore
     [
       { at: 0.3, rig: R(22.5, 61, 1.65, 24, -6, 0, 0.2), m: { dist: 1.8, sy: 0.24 }, view: { ...air, sim: 0, rt: peak, st: sEnd, cols: 1, labels: 1 } },
+      { at: 0.85, rig: R(22.5, 62.6, 1.55, 28, 6, 0, 0.2), m: { dist: 1.7, sy: 0.24 }, view: { ...air, sim: 0, rt: peak + 20 * MIN, st: sEnd, cols: 1, labels: 1 } },
     ],
   ]
 }

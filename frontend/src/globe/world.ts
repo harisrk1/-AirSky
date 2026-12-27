@@ -33,6 +33,8 @@ export interface View {
   fShips: number
   /** time readout at the bottom of the screen */
   hud: number
+  /** 0: the columns show the moment; towards 1 they sum up the night, every flagged cell giving way to the incidents */
+  tally: number
 }
 
 /** The incidents the story is built around, found in each dataset. */
@@ -149,13 +151,14 @@ export class World {
   }
 
   /** How much the story copy covers each side of the screen, from where the rig slides the globe. */
-  readonly avoid = { left: 0, right: 0, top: 0 }
+  readonly avoid = { left: 0, right: 0, top: 0, bottom: 0 }
 
   /** Draw one frame. */
   render(v: View, dt: number, narrow = false) {
     const sx = v.rig.sx
     this.avoid.left = narrow ? 0 : smoothstep(0.03, 0.12, sx)
     this.avoid.right = narrow ? 0 : smoothstep(0.03, 0.12, -sx)
+    this.avoid.bottom = v.hud
     this.avoid.top = narrow ? smoothstep(0.04, 0.14, v.rig.sy) : smoothstep(0.15, 0.22, v.rig.sy)
     applyRig(this.camera, v.rig, this.w, this.h)
     this.earth.update(this.camera.position)
@@ -168,7 +171,8 @@ export class World {
       L.ships?.update(t, v.ships * k, v.trail, v.fShips > 0.01 ? L.focusShips : null, v.fShips)
       // columns keep their proportions when the camera comes in close
       L.cols.heightScale = Math.min(1, Math.max(0.3, v.rig.dist / 0.32))
-      L.cols.update(t, v.cols * k, v.fCells > 0.01 ? L.moments.longestCells : null, v.fCells)
+      if (v.tally > 0.001) L.cols.summary(v.tally, v.cols * k)
+      else L.cols.update(t, v.cols * k, v.fCells > 0.01 ? L.moments.longestCells : null, v.fCells)
       L.tiles.update(t, v.clean * k, v.gaps * k)
       L.jumpArc?.set(v.jump, k * Math.min(1, v.jump * 4))
       for (const a of L.shipArcs) a.set(v.shipArcs, k * Math.min(1, v.shipArcs * 3) * 0.9)

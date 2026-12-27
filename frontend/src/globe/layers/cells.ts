@@ -148,6 +148,10 @@ export class Columns {
   private readonly p = new Vector3()
   heightScale = 1
   readonly ds: Dataset
+  /** the night summed up: frames each cell was flagged, its worst level, and the incident it anchors (minutes, 0 = none) */
+  private readonly flagged: Float32Array
+  private readonly worst: Float32Array
+  private readonly anchor: Float32Array
 
   constructor(ds: Dataset) {
     this.ds = ds
@@ -174,6 +178,32 @@ export class Columns {
         this.lvl[s * f.n + k] = fr.i[j + 3]
       }
     })
+
+    this.flagged = new Float32Array(n)
+    this.worst = new Float32Array(n)
+    this.anchor = new Float32Array(n)
+    for (let i = 0; i < this.cells.length; i++) {
+      for (let k = 0; k < f.n; k++) {
+        const lv = this.lvl[i * f.n + k]
+        if (lv > 0) this.flagged[i]++
+        this.worst[i] = Math.max(this.worst[i], lv)
+      }
+    }
+    // each jamming incident stands on the flagged cell nearest its centre
+    for (const inc of f.incidents) {
+      if (inc.type !== 'jamming') continue
+      let best = -1
+      let bestD = Infinity
+      this.cells.forEach((c, i) => {
+        const g = ds.cells[c]
+        const d = (g.lat - inc.lat) ** 2 + ((g.lon - inc.lon) * Math.cos((inc.lat * Math.PI) / 180)) ** 2
+        if (d < bestD) {
+          bestD = d
+          best = i
+        }
+      })
+      if (best >= 0) this.anchor[best] = Math.max(this.anchor[best], (inc.end - inc.start) / 60_000)
+    }
 
     const geo = new CylinderGeometry(1, 1, 1, 6, 1, false)
     geo.translate(0, 0.5, 0)
@@ -226,6 +256,38 @@ export class Columns {
     const k1 = Math.min(this.frames - 1, k0 + 1)
     const t = Math.max(0, Math.min(1, f - k0))
     return arr[i * this.frames + k0] * (1 - t) + arr[i * this.frames + k1] * t
+  }
+
+  /**
+   * The night summed up. At `t` = 0 every cell that was ever flagged stands as a short marker; as `t`
+   * goes to 1 the markers give way and each incident rises alone, its height from how long it lasted.
+   */
+  summary(t: number, alpha: number) {
+    const n = this.cells.length
+    const H = this.aHeight.array as Float32Array
+    const L = this.aLevel.array as Float32Array
+    const A = this.aAlpha.array as Float32Array
+    const GL = this.gLevel.array as Float32Array
+    const GA = this.gAlpha.array as Float32Array
+    const rise = Math.min(1, Math.max(0, (t - 0.25) / 0.75))
+    const fade = Math.min(1, t / 0.7)
+    for (let i = 0; i < n; i++) {
+      const raw = (0.005 + 0.0016 * Math.sqrt(this.flagged[i])) * this.heightScale
+      if (this.anchor[i] > 0) {
+        const tall = (0.035 + 0.06 * Math.sqrt(this.anchor[i] / 60)) * this.heightScale
+        H[i] = raw + (tall - raw) * rise * rise * (3 - 2 * rise)
+        L[i] = 1 + (Math.max(1, this.worst[i]) - 1) * rise
+        A[i] = alpha
+      } else {
+        H[i] = raw * (1 - 0.6 * fade)
+        L[i] = 1
+        A[i] = alpha * 0.75 * (1 - fade)
+      }
+      GL[i] = L[i]
+      GA[i] = A[i]
+    }
+    for (const a of [this.aHeight, this.aLevel, this.aAlpha, this.gLevel, this.gAlpha]) a.needsUpdate = true
+    this.mesh.material.uniforms.uGlobal.value = 1
   }
 
   /** Heights and colours at time `ms`; `alpha` fades the whole layer; `focus` brightens some cells. */
@@ -314,9 +376,9 @@ const tileFragment = /* glsl */ `
   void main() {
     float edge = smoothstep(0.86, 0.97, vR);
     // no data: diagonal hatching in screen space, like the map; clean: a faint even fill
-    float stripe = step(0.62, fract((gl_FragCoord.x + gl_FragCoord.y) / (7.0 * uPixelRatio)));
-    float nd = (stripe * 0.5 + edge * 0.4);
-    float clean = 0.12 + edge * 0.3;
+    float stripe = step(0.55, fract((gl_FragCoord.x + gl_FragCoord.y) / (6.0 * uPixelRatio)));
+    float nd = (stripe * 0.72 + edge * 0.5);
+    float clean = 0.07 + edge * 0.5;
     float a = mix(clean, nd, vKind) * vAlpha;
     vec3 col = mix(vec3(0.62, 0.78, 1.0), vec3(0.62, 0.62, 0.66), vKind);
     gl_FragColor = vec4(col, a);

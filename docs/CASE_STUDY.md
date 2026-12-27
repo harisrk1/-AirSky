@@ -71,6 +71,16 @@ with no air interference must **not** be confirmed; a ship leaving coverage must
 - **Quality gates**: 48 backend + 18 frontend tests, ruff, mypy, oxlint, strict TypeScript, and a
   GitHub Actions pipeline that also builds and smoke-tests the Docker image.
 
+## Telling it to people who don't read dashboards
+
+The map answers an analyst's questions; a recruiter or a curious reader needs the story first. So the same
+exported data also drives a [3D scroll story](https://harisrk1.github.io/-AirSky/3d/) (three.js, no
+framework): the camera flies from orbit to the Gulf of Oman while the night of 17 June 2025 plays out as
+moving aircraft lights and columns of interference, then hands over the globe to explore. Every number in
+its text (3 h 30 min, 411 nm, 15,696 knots) is filled from the data rather than typed in, so the story
+cannot drift from what the detectors found, and the one chapter with ships says on screen that it is
+simulated.
+
 ## Limits and next steps
 
 - Coverage gaps are the biggest limit — and AIRSKY shows them rather than hiding them.
