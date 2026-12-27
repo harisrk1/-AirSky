@@ -79,11 +79,18 @@ def h3_neighbourhood(cells: Iterable[str], ring: int) -> set[str]:
 
 
 def h3_components(cells: Iterable[str]) -> list[set[str]]:
-    """Split a set of cells into connected groups (cells touching each other)."""
+    """Split a set of cells into connected groups (cells touching each other).
+
+    Groups come back in a fixed order (by their smallest cell id), so the detectors
+    that walk them give the same answer on every run: Python randomises the
+    iteration order of string sets per process.
+    """
     remaining = set(cells)
     groups: list[set[str]] = []
-    while remaining:
-        seed = remaining.pop()
+    for seed in sorted(remaining):
+        if seed not in remaining:
+            continue
+        remaining.discard(seed)
         group, frontier = {seed}, [seed]
         while frontier:
             c = frontier.pop()

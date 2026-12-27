@@ -27,7 +27,7 @@ def hotspots(db: Database, start: float, end: float, limit: int = 8) -> list[dic
         SELECT h3_cell, sum(degraded_aircraft)::INTEGER AS deg, count(*)::INTEGER AS windows, max(ratio) AS peak
         FROM jamming_cells
         WHERE window_end > $start AND window_end <= $end AND level IN ('medium', 'high')
-        GROUP BY h3_cell ORDER BY deg DESC LIMIT 200
+        GROUP BY h3_cell ORDER BY deg DESC, h3_cell LIMIT 200
         """,
         {"start": to_utc_naive(start), "end": to_utc_naive(end)},
     )

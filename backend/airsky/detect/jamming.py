@@ -136,7 +136,8 @@ def hot_areas(cells: pd.DataFrame) -> list[JamArea]:
         return []
     by_cell = {r.h3_cell: r for r in hot.itertuples(index=False)}
     areas = []
-    for comp in h3_components(by_cell.keys()):
+    for group in h3_components(by_cell.keys()):
+        comp = sorted(group)  # fixed order: the weighted centre is then bit-for-bit repeatable
         rows = [by_cell[c] for c in comp]
         total = int(sum(r.total_aircraft for r in rows))
         degraded = int(sum(r.degraded_aircraft for r in rows))
@@ -145,7 +146,7 @@ def hot_areas(cells: pd.DataFrame) -> list[JamArea]:
         w = np.array([max(1, r.degraded_aircraft) for r in rows], dtype=float)
         lat, lon = (pts * w[:, None]).sum(axis=0) / w.sum()
         level = "high" if any(r.level == "high" for r in rows) else "medium"
-        areas.append(JamArea(set(comp), total, degraded, level, float(lat), float(lon),
+        areas.append(JamArea(set(group), total, degraded, level, float(lat), float(lon),
                              {r.h3_cell: (int(r.total_aircraft), int(r.degraded_aircraft)) for r in rows}))
     return areas
 
@@ -218,8 +219,6 @@ class JammingTracker:
         self.misses: dict[str, int] = {}
 
     def update(self, db: Database, cells: pd.DataFrame, start: float, end: float) -> None:
-        import uuid
-
         from airsky.incidents import Observation
 
         areas = []
@@ -229,7 +228,7 @@ class JammingTracker:
                 areas.append(a)
         open_incs = {i.key: set(i.details.get("current_cells", i.cells)) for i in self.m.open_of_type("jamming")}
         matched: set[str] = set()
-        for area in sorted(areas, key=lambda a: -a.degraded):
+        for area in sorted(areas, key=lambda a: (-a.degraded, min(a.cells))):
             candidates = {k: v for k, v in open_incs.items() if k not in matched}
             key = match_area(area, candidates)
             if key is None:
@@ -244,7 +243,7 @@ class JammingTracker:
             if key is None:
                 if area.degraded < self.s.jam_incident_min_degraded:
                     continue  # visible on the map, but not enough evidence for an alert
-                key = f"jamming:{uuid.uuid4().hex[:8]}"
+                key = f"jamming:{min(area.cells)}:{int(start)}"
             matched.add(key)
             existing = self.m.open.get(key)
             windows = int(existing.details.get("windows", 0)) + 1 if existing else 1

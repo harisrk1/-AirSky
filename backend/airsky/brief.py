@@ -69,7 +69,7 @@ def build(db: Database, s: Settings, end: float, data_start: float | None, mode:
     notable_rows = db.rows(
         """SELECT * FROM incidents WHERE start_ts <= $end AND end_ts >= $start
            ORDER BY (type = 'cross_domain') DESC, (type = 'emergency') DESC, confidence DESC,
-                    (epoch(end_ts) - epoch(start_ts)) DESC
+                    (epoch(end_ts) - epoch(start_ts)) DESC, start_ts, id
            LIMIT 10""",
         p,
     )

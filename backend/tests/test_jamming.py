@@ -111,3 +111,29 @@ def test_single_bad_aircraft_does_not_raise_alert(db: Database, settings: Settin
     assert cells.set_index("h3_cell").loc[_cell(A)].level == "medium"
     tracker.update(db, cells, T0, T0 + 900)
     assert not m.open_of_type("jamming")  # …but one aircraft is not enough evidence for an incident
+
+
+def test_results_do_not_depend_on_set_order() -> None:
+    """Python shuffles string-set order per process; cell groups and incident ids must not."""
+    import subprocess
+    import sys
+
+    from airsky.geo import h3_components
+    from airsky.incidents import Observation, incident_id
+
+    code = (
+        "import h3; from airsky.geo import h3_components;"
+        "c = h3.latlng_to_cell(25.2, 55.3, 4);"
+        "cells = sorted(h3.grid_disk(c, 1)) + sorted(h3.grid_disk(h3.latlng_to_cell(24.0, 60.0, 4), 1));"
+        "print([sorted(g) for g in h3_components(reversed(cells))])"
+    )
+    runs = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                           env={"PYTHONHASHSEED": str(seed), "PATH": ""}).stdout for seed in (1, 2, 3)}
+    assert len(runs) == 1  # the same groups, in the same order, whatever the hash seed
+
+    groups = h3_components(["8443ac7ffffffff", "8442323ffffffff", "8442321ffffffff"])
+    assert [min(g) for g in groups] == sorted(min(g) for g in groups)
+
+    obs = Observation(type="jamming", key="jamming:8442323ffffffff:1768470000", ts=1768470900.0,
+                      start_ts=1768470000.0, lat=24.7, lon=60.4, confidence=0.9, reasons=[])
+    assert incident_id(obs) == incident_id(obs) and incident_id(obs).startswith("jamming-")

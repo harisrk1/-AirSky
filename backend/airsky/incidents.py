@@ -10,9 +10,9 @@ listeners (the WebSocket feed).
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import time
-import uuid
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta, timezone
@@ -262,6 +262,13 @@ def summarize(inc: Incident, s: Settings) -> tuple[str, str]:
 Listener = Callable[[Incident, str], None]
 
 
+def incident_id(obs: Observation) -> str:
+    """A stable id: the same evidence always gets the same id, so shared links
+    to an incident keep working when the demo data is rebuilt."""
+    digest = hashlib.sha1(f"{obs.type}|{obs.key}|{obs.start_ts or obs.ts:.0f}".encode()).hexdigest()
+    return f"{obs.type}-{digest[:10]}"
+
+
 class IncidentManager:
     """Merges observations into incidents, persists them and notifies listeners."""
 
@@ -318,7 +325,7 @@ class IncidentManager:
     def _create(self, obs: Observation, now: float) -> Incident:
         cell = h3.latlng_to_cell(obs.lat, obs.lon, self.s.h3_resolution)
         inc = Incident(
-            id=f"{obs.type}-{uuid.uuid4().hex[:10]}",
+            id=incident_id(obs),
             type=obs.type, domain=DOMAIN_OF[obs.type], status="open",
             start_ts=min(obs.start_ts or obs.ts, obs.ts), end_ts=obs.ts, updated_ts=now,
             lat=obs.lat, lon=obs.lon, h3_cell=cell, confidence=round(obs.confidence, 3),
