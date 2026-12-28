@@ -52,9 +52,12 @@ export interface JamFrame {
   n: number[]
 }
 
+/** The datasets: the story's real night, the newest published real day (refreshed daily), the simulation. */
+export type DsName = 'real' | 'latest' | 'sim'
+
 export interface GlobeFile {
   v: number
-  ds: 'real' | 'sim'
+  ds: DsName
   t0: number
   tu: number
   step: number
@@ -146,7 +149,7 @@ export function prepare(file: GlobeFile): Dataset {
   return { file, aircraft, ships, cells, start: file.t0, end: file.t0 + (file.n - 1) * file.step }
 }
 
-export async function loadDataset(name: 'real' | 'sim', base: string, signal?: AbortSignal): Promise<Dataset> {
+export async function loadDataset(name: DsName, base: string, signal?: AbortSignal): Promise<Dataset> {
   const r = await fetch(`${base}demo/${name}/globe.json`, { signal })
   if (!r.ok) throw new Error(`Could not load the ${name} data (${r.status})`)
   return prepare((await r.json()) as GlobeFile)

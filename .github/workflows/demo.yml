@@ -1,14 +1,26 @@
 name: Demo site (GitHub Pages)
 
-# Rebuilds the static, server-less demo on every push to main and publishes it
-# to the gh-pages branch:  https://harisrk1.github.io/-AirSky/
-#  - scripts/export_demo.py runs AIRSKY's own API in-process over the committed
-#    real-data sample and the scripted simulated world, and saves the answers as JSON
+# Rebuilds the static, server-less demo and publishes it to the gh-pages branch:
+#   https://harisrk1.github.io/-AirSky/      (2D map)
+#   https://harisrk1.github.io/-AirSky/3d/   (3D story and globe)
+#
+# It runs on every push to main, and every morning on its own, so the "latest day" is always the
+# newest day of real aircraft data that adsb.lol has published (ODbL; usually yesterday):
+#  - scripts/export_demo.py runs AIRSKY's own API in-process over the committed real-data sample
+#    and the scripted simulated world, and saves the answers as JSON
+#  - scripts/build_latest.py downloads the newest published adsb.lol day (about 3.5 GB, streamed),
+#    keeps only AIRSKY's region, runs every detector over it and saves it the same way
 #  - the frontend is built in demo mode (VITE_DEMO=1) to read those files
+#
+# If the newest day cannot be fetched, the site keeps the latest day it already had.
+# Note: GitHub pauses scheduled workflows in a repository with no activity for 60 days;
+# the Actions tab then shows a button to turn this one back on.
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 4 * * *" # 04:17 UTC (09:17 PKT), after adsb.lol has published the previous day
   workflow_dispatch:
 
 permissions:
@@ -21,6 +33,7 @@ concurrency:
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -41,6 +54,31 @@ jobs:
         run: |
           cd frontend && npm run build:demo
           python ../scripts/export_demo.py --out dist-demo/demo
+
+      # ---- the latest real day ------------------------------------------------------------
+      - name: Find the newest published day
+        id: day
+        continue-on-error: true
+        run: echo "date=$(python scripts/build_latest.py --out unused --print-date)" >> "$GITHUB_OUTPUT"
+      - name: Reuse it if this day was already prepared
+        if: steps.day.outcome == 'success'
+        uses: actions/cache@v4
+        with:
+          path: data/latest
+          key: latest-${{ steps.day.outputs.date }}
+      - name: Latest real day
+        id: latest
+        if: steps.day.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/build_latest.py --out frontend/dist-demo/demo --date "${{ steps.day.outputs.date }}"
+      - name: Keep the previous latest day if today's could not be built
+        if: steps.day.outcome != 'success' || steps.latest.outcome != 'success'
+        run: |
+          rm -rf frontend/dist-demo/demo/latest
+          if git fetch -q --depth 1 origin gh-pages; then
+            git archive FETCH_HEAD demo/latest | tar -x -C frontend/dist-demo || echo "No earlier latest day to keep"
+          fi
+
       - name: Publish to gh-pages
         run: |
           cd frontend/dist-demo

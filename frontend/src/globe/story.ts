@@ -33,12 +33,12 @@ interface Key {
 }
 
 export const emptyView = (rig: Rig): View => ({
-  rig, rt: 0, st: 0, sim: 0, air: 0, trail: 0, cols: 0, clean: 0, gaps: 0, ships: 0, labels: 0,
+  rig, rt: 0, st: 0, lt: 0, sim: 0, latest: 0, air: 0, trail: 0, cols: 0, clean: 0, gaps: 0, ships: 0, labels: 0,
   jump: 0, shipArcs: 0, fCells: 0, fAir: 0, fShips: 0, hud: 0, tally: 0,
 })
 
 const NUMERIC: (keyof Omit<View, 'rig'>)[] = [
-  'rt', 'st', 'sim', 'air', 'trail', 'cols', 'clean', 'gaps', 'ships', 'labels', 'jump', 'shipArcs',
+  'rt', 'st', 'lt', 'sim', 'latest', 'air', 'trail', 'cols', 'clean', 'gaps', 'ships', 'labels', 'jump', 'shipArcs',
   'fCells', 'fAir', 'fShips', 'hud', 'tally',
 ]
 
@@ -336,6 +336,17 @@ export function peakTime(ds: Dataset): number {
     }
   })
   return ds.file.t0 + bestK * ds.file.step
+}
+
+/** The busiest moment and the hottest cell in it. */
+export function peakSpot(ds: Dataset): { t: number; lat: number; lon: number } {
+  const t = peakTime(ds)
+  const fr = ds.file.jam[Math.round((t - ds.file.t0) / ds.file.step)]
+  let best = -1
+  let cell = -1
+  if (fr) for (let j = 0; j < fr.i.length; j += 4) if (fr.i[j + 2] > best) [best, cell] = [fr.i[j + 2], fr.i[j]]
+  const c = ds.cells[cell]
+  return c ? { t, lat: c.lat, lon: c.lon } : { t, lat: 23.5, lon: 60 }
 }
 
 const R = (lat: number, lon: number, dist: number, tilt: number, heading: number, sx: number, sy: number): Rig => ({

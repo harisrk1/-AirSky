@@ -341,7 +341,7 @@ export default function MapPage() {
         layers={deckLayers}
         bounds={bounds}
         // the real-day demo opens on the Gulf, where the interference was
-        initialBounds={DEMO && demoDataset() === 'real' ? [[51.5, 21.8], [61.5, 28.2]] : undefined}
+        initialBounds={DEMO && demoDataset() !== 'sim' ? [[51.5, 21.8], [61.5, 28.2]] : undefined}
         hatch={hatch}
         getTooltip={tooltip}
         onClick={onMapClick}

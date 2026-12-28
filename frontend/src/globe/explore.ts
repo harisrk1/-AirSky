@@ -1,9 +1,9 @@
 import { Vector3 } from 'three'
 import { cloneRig, degPerPixel, lerpRig, type Rig } from './camera'
-import { type Dataset } from './data'
+import { type Dataset, type DsName } from './data'
 import { clamp, DEG, smoothstep } from './geo'
 import { duration, pktDay, pktTime, thousands } from './format'
-import { peakTime } from './story'
+import { peakSpot, peakTime } from './story'
 import type { View, World } from './world'
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -19,7 +19,7 @@ export function dip(el: HTMLElement) {
  * and tap a column, aircraft or ship to see what AIRSKY saw there.
  */
 
-type Name = 'real' | 'sim'
+type Name = DsName
 
 interface Ui {
   root: HTMLElement
@@ -41,10 +41,10 @@ const PLAY_SPEED = 8 * 60 // data seconds per real second
 export class Explore {
   active = false
   ds: Name = 'real'
-  readonly time: Record<Name, number> = { real: 0, sim: 0 }
+  readonly time: Record<Name, number> = { real: 0, latest: 0, sim: 0 }
   // coverage is on from the start: a blank patch must never read as clear sky
   readonly on = { air: 1, cols: 1, ships: 1, gaps: 1 }
-  private shown = { air: 1, cols: 1, ships: 1, gaps: 1, sim: 0, jump: 0, shipArcs: 0 }
+  private shown = { air: 1, cols: 1, ships: 1, gaps: 1, sim: 0, latest: 0, jump: 0, shipArcs: 0 }
   private target: Rig = { lat: 23, lon: 61, dist: 1.6, tilt: 20, heading: 0, sx: 0, sy: 0 }
   private rig: Rig = cloneRig(this.target)
   private readonly v: View
@@ -74,13 +74,15 @@ export class Explore {
   enter(from: View) {
     const d = this.data()
     this.active = true
-    this.ds = from.sim > 0.5 && d.sim ? 'sim' : 'real'
+    this.ds = from.sim > 0.5 && d.sim ? 'sim' : from.latest > 0.5 && d.latest ? 'latest' : 'real'
     this.time.real = from.rt || d.real?.start || 0
     this.time.sim = from.st || d.sim?.start || 0
+    if (!this.time.latest && d.latest) this.time.latest = peakTime(d.latest)
     this.rig = { ...from.rig }
     // the explore view is centred: slide the globe back to the middle of the screen
     this.target = { ...from.rig, sx: 0, sy: 0, dist: clamp(from.rig.dist, 0.12, 3) }
     this.shown.sim = this.ds === 'sim' ? 1 : 0
+    this.shown.latest = this.ds === 'latest' ? 1 : 0
     this.shown.air = this.on.air
     this.shown.cols = this.on.cols
     this.vel.n = this.vel.e = 0
@@ -129,12 +131,15 @@ export class Explore {
     s.ships += (this.on.ships - s.ships) * ease
     s.gaps += (this.on.gaps - s.gaps) * ease
     s.sim += ((this.ds === 'sim' ? 1 : 0) - s.sim) * ease
+    // which real day: held while the simulation is shown, so the cross-fade never flashes the other day
+    if (this.ds !== 'sim') s.latest += ((this.ds === 'latest' ? 1 : 0) - s.latest) * ease
 
     // the jump arcs show themselves when the timeline is near them
-    const mr = this.world.layers.real?.moments
+    const day: 'real' | 'latest' = this.ds === 'latest' ? 'latest' : 'real'
+    const mr = this.world.layers[day]?.moments
     const msim = this.world.layers.sim?.moments
     const near = (t: number, at: number, w: number) => smoothstep(w, w * 0.4, Math.abs(t - at))
-    const jTarget = mr?.jump ? near(this.time.real, mr.jump.at + 4 * 60_000, 12 * 60_000) : 0
+    const jTarget = mr?.jump ? near(this.time[day], mr.jump.at + 4 * 60_000, 12 * 60_000) : 0
     const sTarget = msim?.shipSpoof ? near(this.time.sim, msim.shipSpoof.inc.start + 20 * 60_000, 40 * 60_000) : 0
     s.jump += (jTarget - s.jump) * ease
     s.shipArcs += (sTarget - s.shipArcs) * ease
@@ -143,7 +148,9 @@ export class Explore {
     Object.assign(v.rig, this.rig)
     v.rt = this.time.real
     v.st = this.time.sim
+    v.lt = this.time.latest
     v.sim = s.sim
+    v.latest = s.latest
     v.air = s.air
     v.trail = 1
     v.cols = s.cols
@@ -379,7 +386,13 @@ export class Explore {
     const m = L.moments
     const out: { label: string; rig: Rig; time: number }[] = []
     const R = (lat: number, lon: number, dist: number, tilt: number, heading: number): Rig => ({ lat, lon, dist, tilt, heading, sx: 0, sy: 0 })
-    if (name === 'real') {
+    if (name === 'latest') {
+      const p = peakSpot(L.ds)
+      out.push({ label: 'Busiest moment', rig: R(p.lat - 1, p.lon, 0.9, 40, 0), time: p.t })
+      if (m.longest) out.push({ label: `Longest episode, ${duration((m.longest.end - m.longest.start) / 60_000)}`, rig: R(m.longest.lat - 0.3, m.longest.lon, 0.4, 55, -25), time: (m.longest.start + m.longest.end) / 2 })
+      if (m.jump) out.push({ label: `${Math.round(m.jump.inc.nm ?? 0)} nm position jump`, rig: R((m.jump.from[0] + m.jump.to[0]) / 2 - 1, (m.jump.from[1] + m.jump.to[1]) / 2, 1.0, 34, 10), time: m.jump.at + 60_000 })
+      out.push({ label: 'Whole region', rig: R(21, 62, 1.8, 10, 0), time: p.t })
+    } else if (name === 'real') {
       out.push({ label: 'Busiest moment', rig: R(23.5, 60, 0.9, 40, 0), time: peakTime(L.ds) })
       if (m.longest) out.push({ label: `Longest episode, ${duration((m.longest.end - m.longest.start) / 60_000)}`, rig: R(m.longest.lat - 0.3, m.longest.lon, 0.4, 55, -25), time: (m.longest.start + m.longest.end) / 2 })
       if (m.jump) out.push({ label: `${Math.round(m.jump.inc.nm ?? 0)} nm position jump`, rig: R((m.jump.from[0] + m.jump.to[0]) / 2 - 1, (m.jump.from[1] + m.jump.to[1]) / 2, 1.0, 34, 10), time: m.jump.at + 60_000 })
@@ -443,7 +456,7 @@ export class Explore {
 
   private select(s: { kind: 'air' | 'ship'; id: string } | null) {
     this.selected = s
-    for (const name of ['real', 'sim'] as const) {
+    for (const name of ['real', 'latest', 'sim'] as const) {
       const L = this.world.layers[name]
       if (!L) continue
       L.focusAir = new Set(s?.kind === 'air' ? [s.id] : L.moments.jump ? [L.moments.jump.track.id] : [])

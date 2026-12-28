@@ -11,11 +11,14 @@ import { AIRCRAFT_STYLE, LightsLayer, SHIP_STYLE } from './layers/lights'
 /** Everything one frame needs to know. Story keyframes and the explore mode both produce these. */
 export interface View {
   rig: Rig
-  /** real-day time and simulation time, ms */
+  /** the story night's time, the simulation's time and the latest real day's time, ms */
   rt: number
   st: number
-  /** 0 = real day, 1 = simulation */
+  lt: number
+  /** 0 = a real day, 1 = simulation */
   sim: number
+  /** which real day: 0 = the story's night, 1 = the latest published day */
+  latest: number
   air: number
   trail: number
   cols: number
@@ -89,7 +92,7 @@ export class World {
   readonly camera = new PerspectiveCamera(30, 1, 0.001, 200)
   readonly earth: Earth
   readonly labels: Labels
-  readonly layers: { real?: Layers; sim?: Layers } = {}
+  readonly layers: { real?: Layers; latest?: Layers; sim?: Layers } = {}
   /** the frame's degraded-aircraft count, for the time readout */
   degraded = 0
   private w = 1
@@ -162,11 +165,11 @@ export class World {
     this.avoid.top = narrow ? smoothstep(0.04, 0.14, v.rig.sy) : smoothstep(0.15, 0.22, v.rig.sy)
     applyRig(this.camera, v.rig, this.w, this.h)
     this.earth.update(this.camera.position)
-    for (const name of ['real', 'sim'] as const) {
+    for (const name of ['real', 'latest', 'sim'] as const) {
       const L = this.layers[name]
       if (!L) continue
-      const k = name === 'real' ? 1 - v.sim : v.sim
-      const t = name === 'real' ? v.rt : v.st
+      const k = name === 'sim' ? v.sim : (1 - v.sim) * (name === 'latest' ? v.latest : 1 - v.latest)
+      const t = name === 'sim' ? v.st : name === 'latest' ? v.lt : v.rt
       L.air.update(t, v.air * k, v.trail, v.fAir > 0.01 ? L.focusAir : null, v.fAir)
       L.ships?.update(t, v.ships * k, v.trail, v.fShips > 0.01 ? L.focusShips : null, v.fShips)
       // columns keep their proportions when the camera comes in close
@@ -185,7 +188,7 @@ export class World {
       L.jumpArc?.set(v.jump, k * Math.min(1, v.jump * 4))
       for (const a of L.shipArcs) a.set(v.shipArcs, k * Math.min(1, v.shipArcs * 3) * 0.9)
     }
-    const main = v.sim > 0.5 ? this.layers.sim : this.layers.real
+    const main = v.sim > 0.5 ? this.layers.sim : v.latest > 0.5 ? this.layers.latest : this.layers.real
     this.degraded = main ? main.air.flaggedCount() : 0
     this.labels.update(this.camera, this.w, this.h, v.labels, v.rig.dist, this.avoid)
     this.renderer.render(this.scene, this.camera)

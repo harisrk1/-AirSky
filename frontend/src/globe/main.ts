@@ -3,7 +3,7 @@ import '@fontsource-variable/geist'
 import './styles.css'
 import { LinearSRGBColorSpace } from 'three'
 import { cloneRig, lerpRig } from './camera'
-import { type Dataset, loadDataset } from './data'
+import { type Dataset, type DsName, loadDataset } from './data'
 import type { LandData } from './earth'
 import landUrl from './assets/land.json?url'
 import { dip, Explore } from './explore'
@@ -86,7 +86,7 @@ async function boot() {
   const hudTime = $('.hud__time')
   const hudCount = $('.hud__count')
 
-  const datasets: Partial<Record<'real' | 'sim', Dataset>> = {}
+  const datasets: Partial<Record<DsName, Dataset>> = {}
   const base = emptyView({ lat: 21, lon: 61, dist: 4.6, tilt: 0, heading: 0, sx: 0, sy: 0.27 })
   const explore = new Explore(
     world,
@@ -138,9 +138,32 @@ async function boot() {
       world.addDataset(sim)
       story.setShots(buildShots(real, world.layers.real!.moments, sim, world.layers.sim!.moments))
       fillFacts(real, world)
-      for (const b of $$<HTMLButtonElement>('.seg button')) b.disabled = false
+      for (const b of $$<HTMLButtonElement>('.seg button')) b.disabled = !datasets[b.dataset.ds as DsName]
     })
     .catch((e) => console.error('simulation data', e))
+
+  // The newest published day of real data, rebuilt every morning. Fetched only when the globe is first
+  // explored, so the story never waits for it; if it is not there, its button goes away.
+  const latestBtn = $<HTMLButtonElement>('.seg [data-ds="latest"]')
+  let latestAsked = false
+  const loadLatest = () => {
+    if (latestAsked) return
+    latestAsked = true
+    loadDataset('latest', BASE)
+      .then((ds) => {
+        datasets.latest = ds
+        world.addDataset(ds)
+        const day = new Date(ds.start)
+        const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10) === day.toISOString().slice(0, 10)
+        latestBtn.textContent = yesterday ? 'Yesterday' : pktDay(ds.start)
+        latestBtn.title = `Real data from ${pktDay(ds.start)} ${day.getUTCFullYear()}, ${pktTime(ds.start)} to ${pktTime(ds.end)} PKT: the newest day published, refreshed daily.`
+        latestBtn.disabled = false
+      })
+      .catch((e) => {
+        console.warn('latest day not available', e)
+        latestBtn.remove()
+      })
+  }
 
   // ------------------------------------------------------------------------------------------ //
   let last = performance.now()
@@ -245,6 +268,7 @@ async function boot() {
     savedScroll = window.scrollY
     const fr = story.frame(pS, narrowQ.matches)
     root.classList.add('exploring')
+    loadLatest()
     explore.enter(fr.view)
     if (location.hash !== '#explore') history.replaceState(null, '', '#explore')
     $<HTMLButtonElement>('[data-back]').focus({ preventScroll: true })

@@ -15,7 +15,7 @@ Its signature feature: interference that is **confirmed by both air and sea at o
 ![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
 ![MapLibre](https://img.shields.io/badge/MapLibre-deck.gl-0B1220)
 [![CI](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml/badge.svg)](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-49%20backend%20%C2%B7%2033%20frontend-2dd4bf)
+![Tests](https://img.shields.io/badge/tests-51%20backend%20%C2%B7%2034%20frontend-2dd4bf)
 
 ### ▶ [Open the live demo](https://harisrk1.github.io/-AirSky/) — no install, runs in your browser
 
@@ -116,11 +116,19 @@ Israel–Iran conflict, when widespread GNSS interference was reported across th
 
 ### Option 0 — just look
 
-**[harisrk1.github.io/-AirSky](https://harisrk1.github.io/-AirSky/)** is a static demo: switch between the
-**real day** (17 June 2025, real adsb.lol data) and the **simulated air + sea scenario** in the top bar.
-It is pre-computed by AIRSKY's own API ([`scripts/export_demo.py`](scripts/export_demo.py)) and rebuilt
-by [GitHub Actions](.github/workflows/demo.yml) on every push, so it needs no server. Map frames are
-5 minutes apart, so playback steps rather than glides; run AIRSKY yourself for live data.
+**[harisrk1.github.io/-AirSky](https://harisrk1.github.io/-AirSky/)** is a static demo. In the top bar, switch between
+the **real day** (17 June 2025), the **latest day** and the **simulated air + sea scenario**. The first two are
+real adsb.lol data. It is pre-computed by AIRSKY's own API
+([`scripts/export_demo.py`](scripts/export_demo.py)) and rebuilt by [GitHub Actions](.github/workflows/demo.yml)
+on every push, so it needs no server. Map frames are 5 minutes apart, so playback steps rather than glides.
+Run AIRSKY yourself for live data.
+
+**The latest day refreshes itself every morning.** At 04:17 UTC the same workflow runs
+[`scripts/build_latest.py`](scripts/build_latest.py). It finds the newest day that adsb.lol has published
+(usually yesterday), downloads it (about 3.5 GB, streamed), and keeps only the region from 12:00 to 24:00 UTC.
+It then runs every detector over that window and republishes the site. If that day can't be fetched, the site
+keeps the day it already had. GitHub pauses scheduled workflows in a repository with no activity for 60 days;
+if that happens, turn this one back on in the Actions tab.
 
 **[harisrk1.github.io/-AirSky/3d](https://harisrk1.github.io/-AirSky/3d/)** tells the same data as a
 scroll story on a WebGL globe (three.js): it flies from space to the Gulf of Oman, plays the real night of
@@ -296,7 +304,8 @@ airsky/
 │                               story chapters, explore mode
 ├── frontend/3d/index.html      the 3D story page (a second Vite entry)
 ├── scripts/                    download_history.py, seed_mock.py, build_static_data.py, dev.sh,
-│                               export_demo.py (static demo + globe.json), build_globe_land.py
+│                               export_demo.py (static demo + globe.json), build_latest.py
+│                               (the daily latest real day), build_globe_land.py
 ├── data/                       local data (git-ignored) + committed samples/
 ├── docs/                       DEPLOY.md, screenshots
 ├── Dockerfile, docker-compose.yml, Makefile, .env.example
@@ -325,7 +334,7 @@ Interactive docs at **http://localhost:8000/docs**. Times are epoch milliseconds
 ## Testing
 
 ```bash
-make test        # 49 backend tests (pytest, ~25 s) + 33 frontend tests (vitest)
+make test        # 51 backend tests (pytest, ~25 s) + 34 frontend tests (vitest)
 make lint        # ruff + mypy (backend) · oxlint + strict TypeScript (frontend)
 ```
 

@@ -1,12 +1,14 @@
 """
 Export AIRSKY to static JSON files for the public, server-less demo (GitHub Pages).
 
-Two datasets are produced:
+Two datasets are produced, and optionally a third:
 
-  * real — the committed sample of REAL adsb.lol data (17 June 2025, 12:00–24:00 UTC),
-           run through every air detector. No ships (no free historical AIS exists).
-  * sim  — the scripted synthetic world (aircraft + ships + every kind of incident,
-           including the "confirmed by air & sea" event), at a fixed date.
+  * real   — the committed sample of REAL adsb.lol data (17 June 2025, 12:00–24:00 UTC),
+             run through every air detector. No ships (no free historical AIS exists).
+  * sim    — the scripted synthetic world (aircraft + ships + every kind of incident,
+             including the "confirmed by air & sea" event), at a fixed date.
+  * latest — (with --latest) the most recent published day of REAL adsb.lol data, prepared by
+             scripts/build_latest.py and refreshed every day by .github/workflows/daily.yml.
 
 Every file is produced by calling AIRSKY's own REST API in-process, so the demo
 shows exactly what the real app would. The frontend's demo mode (VITE_DEMO=1)
@@ -232,16 +234,21 @@ def _globe(name: str, e: Engine, first: int, last: int, air: dict[int, dict[str,
 # --------------------------------------------------------------------------- #
 # Build the two worlds
 # --------------------------------------------------------------------------- #
-def real_engine() -> Engine:
+def replay_engine(path: Path, label: str) -> Engine:
+    """An engine over a file of real adsb.lol positions (already cut to the region and thinned)."""
     s = Settings(mode="replay", db_in_memory=True, _env_file=None)  # type: ignore[call-arg]
     e = Engine(s)
-    sample = ROOT / "data" / "samples" / "adsb_2025-06-17_sample.parquet"
-    adsb_replay.load_file(e.db, sample, s)
+    adsb_replay.load_file(e.db, path, s)
     src = e.sources["adsb_history"] = SourceStatus("adsb.lol history", "air")
-    src.set("online", "Real data · 17 Jun 2025 · 12:00–24:00 UTC (30 s sample)")
+    src.set("online", label)
     sea = e.sources["ais"] = SourceStatus("AIS", "sea")
     sea.set("disabled", "No free historical AIS exists — the real day shows aircraft only")
     return e
+
+
+def real_engine() -> Engine:
+    sample = ROOT / "data" / "samples" / "adsb_2025-06-17_sample.parquet"
+    return replay_engine(sample, "Real data · 17 Jun 2025 · 12:00–24:00 UTC (30 s sample)")
 
 
 def sim_engine() -> Engine:
@@ -295,7 +302,7 @@ def export(name: str, e: Engine, out: Path) -> None:
     sizes["meta"] += _write(d / "meta.json", {
         "dataset": name, "status": status, "config": e.s.public(),
         "frames": {"first": first, "last": last, "step": STEP_MS, "chunk": CHUNK_MS},
-        "aircraft_window_s": 300 if name == "real" else 60,
+        "aircraft_window_s": 60 if name == "sim" else 300,
     })
 
     # Map frames, one file per hour per layer
@@ -304,7 +311,7 @@ def export(name: str, e: Engine, out: Path) -> None:
     jam: dict[int, dict[str, Any]] = defaultdict(dict)
     for t in range(first, last + 1, STEP_MS):
         chunk = t // CHUNK_MS * CHUNK_MS
-        air[chunk][str(t)] = [_ac(a) for a in get("/api/aircraft", at=t, window=300 if name == "real" else 60)["aircraft"]]
+        air[chunk][str(t)] = [_ac(a) for a in get("/api/aircraft", at=t, window=60 if name == "sim" else 300)["aircraft"]]
         if name == "sim":
             sea[chunk][str(t)] = [_ship(x) for x in get("/api/ships", at=t, window=1800)["ships"]]
         jam[chunk][str(t)] = [_cell(x) for x in get("/api/jamming", start=t - 15 * 60_000, end=t)["cells"]]
@@ -388,7 +395,10 @@ def export(name: str, e: Engine, out: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=str(ROOT / "frontend" / "public" / "demo"))
-    ap.add_argument("--only", choices=["real", "sim"], default=None)
+    ap.add_argument("--only", choices=["real", "sim", "latest"], default=None)
+    ap.add_argument("--latest", type=Path, default=None,
+                    help="A thinned parquet of the latest real day (from scripts/build_latest.py)")
+    ap.add_argument("--latest-label", default="Real data · latest published day · 12:00–24:00 UTC (30 s sample)")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -397,6 +407,8 @@ def main() -> None:
         export("real", real_engine(), out)
     if args.only in (None, "sim"):
         export("sim", sim_engine(), out)
+    if args.latest and args.only in (None, "latest"):
+        export("latest", replay_engine(args.latest, args.latest_label), out)
 
 
 if __name__ == "__main__":

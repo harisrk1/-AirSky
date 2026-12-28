@@ -3,17 +3,19 @@
  * JSON files (produced by scripts/export_demo.py) so AIRSKY can run on a static
  * host such as GitHub Pages — no backend needed.
  *
- * Two datasets: "real" (real adsb.lol data, 17 June 2025) and "sim" (the scripted
- * synthetic world with ships and an air+sea confirmation). Map frames exist every
+ * Three datasets: "real" (real adsb.lol data, 17 June 2025), "latest" (the newest day adsb.lol has
+ * published, rebuilt every morning) and "sim" (the scripted synthetic world with ships and an
+ * air+sea confirmation). Map frames exist every
  * 5 minutes of data time, so the map steps rather than glides during playback.
  */
 import type { Aircraft, JamCell, JamLevel, Ship, Track, TrackPoint } from './types'
 
 export const DEMO = import.meta.env.VITE_DEMO === '1'
-export type Dataset = 'real' | 'sim'
+export type Dataset = 'real' | 'latest' | 'sim'
 
 export function demoDataset(): Dataset {
-  return new URLSearchParams(window.location.search).get('data') === 'sim' ? 'sim' : 'real'
+  const d = new URLSearchParams(window.location.search).get('data')
+  return d === 'sim' || d === 'latest' ? d : 'real'
 }
 
 /** Switch dataset by reloading with ?data= (keeps things simple and shareable). */
@@ -111,7 +113,7 @@ export async function demoGet(path: string, params: Record<string, string | numb
     return { at: t, count: aircraft.length, aircraft }
   }
   if (path === '/api/ships') {
-    if (ds === 'real') return { at: f.last, count: 0, ships: [] } // no historical AIS for the real day
+    if (ds !== 'sim') return { at: f.last, count: 0, ships: [] } // no historical AIS for the real days
     const t = frameAt(f, num(params.at))
     const ships = (await frame<Row>('sea', t, f)).map(expandShip)
     return { at: t, count: ships.length, ships }

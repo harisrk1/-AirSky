@@ -3,7 +3,7 @@ import { lerpRig, type Rig } from './camera'
 import { biggestJump, type GlobeFile, prepare, sampleTrack, searchTime } from './data'
 import { duration, pktDay, pktTime, withArticle } from './format'
 import { haversineKm, latLonToVec3, lerpAngle, vec3ToLatLon } from './geo'
-import { fadeRanges, peakTime } from './story'
+import { fadeRanges, peakSpot, peakTime } from './story'
 
 /** A tiny dataset: one aircraft flying east, with one spoofed report far to the north. */
 function file(): GlobeFile {
@@ -103,6 +103,15 @@ describe('tracks', () => {
   it('finds the busiest moment', () => {
     const ds = prepare(file())
     expect(peakTime(ds)).toBe(ds.file.t0 + 300_000)
+  })
+
+  it('finds the hottest cell at the busiest moment', () => {
+    const ds = prepare(file())
+    const p = peakSpot(ds)
+    expect(p.t).toBe(ds.file.t0 + 300_000)
+    // cell 0 has 4 degraded aircraft in that frame, cell 1 has 3
+    expect(p.lat).toBeCloseTo(25, 5)
+    expect(p.lon).toBeCloseTo(57, 5)
   })
 })
 

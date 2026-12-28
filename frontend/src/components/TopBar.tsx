@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
-import { DEMO, demoDataset, switchDataset } from '../api/demo'
+import { DEMO, type Dataset, demoDataset, switchDataset } from '../api/demo'
 import type { Mode, SourceStatus, Status } from '../api/types'
 import { TZ_LABEL, fmtDateYear, fmtTimeSec, fmtUtc } from '../lib/format'
 
@@ -39,7 +40,7 @@ export default function TopBar({ status, offline, cursor, live, onHelp }: Props)
     <header className="panel scanlines pointer-events-auto flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-4">
       <NavLink to="/" className="flex items-baseline gap-2">
         <span className="font-mono text-base font-bold tracking-[0.35em] text-sky sm:text-lg">AIRSKY</span>
-        <span className="label hidden lg:inline">sky · sea · awareness</span>
+        <span className="label hidden xl:inline">sky · sea · awareness</span>
       </NavLink>
 
       {mode && (
@@ -51,7 +52,7 @@ export default function TopBar({ status, offline, cursor, live, onHelp }: Props)
 
       {DEMO && <DemoSwitch />}
 
-      <div className={`hidden items-center gap-2 ${DEMO ? '2xl:flex' : 'md:flex'}`}>
+      <div className={`hidden items-center gap-2 ${DEMO ? 'min-[1760px]:flex' : 'md:flex'}`}>
         {offline && <SourcePill name="AIRSKY API" state="offline" detail="Backend not reachable — is it running?" />}
         {status?.sources.map((s) => (
           <SourcePill key={s.id} name={s.name} state={s.state} detail={s.detail} synthetic={s.synthetic} domain={s.domain} />
@@ -145,11 +146,11 @@ function SourcePill({
 /** Static demo only: pick the real day or the simulated air+sea scenario. */
 function DemoSwitch() {
   const ds = demoDataset()
-  const opt = (key: 'real' | 'sim', label: string, hint: string) => (
+  const opt = (key: Dataset, label: ReactNode, hint: string) => (
     <button
       onClick={() => ds !== key && switchDataset(key)}
       title={hint}
-      className={`px-2 py-0.5 ${ds === key ? (key === 'real' ? 'bg-sky/15 text-sky' : 'bg-cross/15 text-cross') : 'text-slate-500 hover:text-slate-200'}`}
+      className={`px-2 py-0.5 ${ds === key ? (key !== 'sim' ? 'bg-sky/15 text-sky' : 'bg-cross/15 text-cross') : 'text-slate-500 hover:text-slate-200'}`}
     >
       {label}
     </button>
@@ -157,15 +158,16 @@ function DemoSwitch() {
   return (
     <div className="flex items-center gap-2">
       <div className="flex overflow-hidden rounded border border-ink-600 font-mono text-[10px] font-bold tracking-wider">
-        {opt('real', 'REAL · 17 JUN 2025', 'Real adsb.lol aircraft data over the Gulf and Arabian Sea')}
-        {opt('sim', 'SIM · AIR + SEA', 'Synthetic aircraft and ships with every kind of incident, incl. air+sea confirmation')}
+        {opt('real', <><span className="hidden 2xl:inline">REAL · </span>17 JUN<span className="hidden 2xl:inline"> 2025</span></>, 'Real adsb.lol aircraft data over the Gulf and Arabian Sea, 17 June 2025')}
+        {opt('latest', <><span className="hidden 2xl:inline">REAL · </span>LATEST<span className="hidden 2xl:inline"> DAY</span></>, 'The newest day of real adsb.lol data, refreshed every morning')}
+        {opt('sim', <>SIM<span className="hidden 2xl:inline"> · AIR + SEA</span></>, 'Synthetic aircraft and ships with every kind of incident, incl. air+sea confirmation')}
       </div>
       <a
         href="https://github.com/harisrk1/-AirSky"
         target="_blank"
         rel="noreferrer"
         title="Static demo: pre-computed by AIRSKY's own API. Run it yourself for live data."
-        className="hidden rounded border border-alert/40 bg-alert/10 px-1.5 py-0.5 font-mono text-[9px] tracking-widest text-alert lg:inline"
+        className="hidden rounded border border-alert/40 bg-alert/10 px-1.5 py-0.5 font-mono text-[9px] tracking-widest text-alert xl:inline"
       >
         STATIC DEMO ↗
       </a>
