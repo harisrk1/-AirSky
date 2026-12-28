@@ -8,7 +8,7 @@ import type { View, World } from './world'
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-/** Reduced motion: instead of flying, the view cuts, with the same short fade the story uses. */
+/** Reduced motion: instead of flying, the view cuts, behind a short dip of the canvas (also used between chapters). */
 export function dip(el: HTMLElement) {
   el.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' })
 }
@@ -69,6 +69,8 @@ export class Explore {
   }
 
   // ---------------------------------------------------------------------------------------------- //
+  private hideTimer = 0
+
   enter(from: View) {
     const d = this.data()
     this.active = true
@@ -83,6 +85,7 @@ export class Explore {
     this.shown.cols = this.on.cols
     this.vel.n = this.vel.e = 0
     this.renderUi()
+    clearTimeout(this.hideTimer)
     this.ui.root.hidden = false
     requestAnimationFrame(() => this.ui.root.classList.add('is-on'))
   }
@@ -92,7 +95,11 @@ export class Explore {
     this.playing = false
     this.select(null)
     this.ui.root.classList.remove('is-on')
-    this.ui.root.hidden = true
+    // fade out under the returning story, then leave the page
+    clearTimeout(this.hideTimer)
+    this.hideTimer = window.setTimeout(() => {
+      if (!this.active) this.ui.root.hidden = true
+    }, 400)
   }
 
   /** The current explore view; call once per frame. */
@@ -141,8 +148,9 @@ export class Explore {
     v.trail = 1
     v.cols = s.cols
     v.ships = s.ships
-    v.clean = s.gaps
-    v.gaps = s.gaps
+    // coverage in explore is context, not the subject: quieter than in the chapter about it
+    v.clean = s.gaps * 0.7
+    v.gaps = s.gaps * 0.5
     v.labels = 1
     v.jump = s.jump
     v.shipArcs = s.shipArcs
@@ -376,7 +384,7 @@ export class Explore {
       if (m.longest) out.push({ label: `Longest episode, ${duration((m.longest.end - m.longest.start) / 60_000)}`, rig: R(m.longest.lat - 0.3, m.longest.lon, 0.4, 55, -25), time: (m.longest.start + m.longest.end) / 2 })
       if (m.jump) out.push({ label: `${Math.round(m.jump.inc.nm ?? 0)} nm position jump`, rig: R((m.jump.from[0] + m.jump.to[0]) / 2 - 1, (m.jump.from[1] + m.jump.to[1]) / 2, 1.0, 34, 10), time: m.jump.at + 60_000 })
     } else {
-      if (m.confirm) out.push({ label: 'Confirmed by air and sea', rig: R(m.confirm.lat - 0.3, m.confirm.lon, 0.08, 52, 10), time: m.confirm.start + 25 * 60_000 })
+      if (m.confirm) out.push({ label: 'Confirmed by air and sea', rig: R(m.confirm.lat - 0.45, m.confirm.lon + 0.1, 0.22, 34, 6), time: m.confirm.start + 25 * 60_000 })
       if (m.shipSpoof) out.push({ label: `${m.shipSpoof.inc.n} ships at one false spot`, rig: R(m.shipSpoof.to[0] - 0.25, m.shipSpoof.to[1] + 0.1, 0.06, 50, -10), time: m.shipSpoof.inc.start + 15 * 60_000 })
       out.push({ label: 'Whole region', rig: R(21, 62, 1.8, 10, 0), time: peakTime(L.ds) })
     }

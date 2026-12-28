@@ -164,7 +164,7 @@ async function boot() {
     const pRaw = story.position(window.scrollY, vh)
     // The words fade with the real scroll position, because they physically move with it (sticky);
     // the scene follows a damped copy, so wheel steps glide, tight enough to stay with the words.
-    if (blend < 1) story.updateCopy(pRaw, narrow)
+    if (blend < 1) story.updateCopy(pRaw, dt)
     pS = reduced.matches ? pRaw : pS + (pRaw - pS) * (1 - Math.exp(-dt * 6.5))
     let fr
     if (reduced.matches) {
@@ -211,6 +211,8 @@ async function boot() {
       out = shown
     }
 
+    const tb = story.textBox
+    Object.assign(world.avoid.box, tb, { a: tb.a * (1 - blend) })
     world.render(out, dt, narrow)
     veilL.style.opacity = String(Math.round(world.avoid.left * (1 - blend) * 100) / 100)
     veilR.style.opacity = String(Math.round(world.avoid.right * (1 - blend) * 100) / 100)

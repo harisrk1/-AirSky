@@ -167,12 +167,20 @@ button {
 .place--sea {
   font-size: 0.75rem;
   letter-spacing: 0.01em;
-  color: rgba(161, 161, 166, 0.95);
+  color: rgba(176, 176, 181, 0.95);
 }
 .place--city {
   font-size: 0.75rem;
-  color: rgba(245, 245, 247, 0.82);
+  color: rgba(245, 245, 247, 0.86);
   translate: 7px -50%;
+}
+.place--sea,
+.place--city {
+  /* readable over hatching and columns alike */
+  text-shadow:
+    0 0 2px #000,
+    0 0 3px #000,
+    0 0 10px #000;
 }
 .place--city::before {
   content: '';
@@ -388,7 +396,6 @@ h2 {
   height: 8px;
   border-radius: 50%;
   background: var(--c);
-  box-shadow: 0 0 10px var(--c);
 }
 .key--air {
   --c: var(--air);
@@ -424,7 +431,7 @@ h2 {
   background: rgba(158, 199, 255, 0.35);
 }
 .key--gap::before {
-  background: repeating-linear-gradient(135deg, rgba(160, 160, 168, 0.85) 0 1.5px, transparent 1.5px 3.5px);
+  background: repeating-linear-gradient(135deg, rgba(158, 158, 168, 0.85) 0 1.5px, transparent 1.5px 3.5px);
 }
 
 .cue {
@@ -587,14 +594,15 @@ main,
   z-index: 10;
   pointer-events: none;
   opacity: 0;
-  /* leaving is quicker than arriving */
-  transition: opacity 0.35s var(--ease);
+  /* leaving is quicker than arriving, and eases out gently so the returning story overlaps it */
+  transition: opacity 0.35s cubic-bezier(0.45, 0, 0.55, 1);
 }
 .explore.is-on {
   opacity: 1;
-  transition-duration: 0.6s;
+  /* arrives just after the story has mostly stepped back, so the two sets of words never stack */
+  transition: opacity 0.6s var(--ease) 0.12s;
 }
-.explore > * {
+.explore.is-on > * {
   pointer-events: auto;
 }
 
@@ -670,9 +678,14 @@ main,
 }
 .explore__simnote {
   margin: 0;
+  max-width: 17rem;
+  padding: 6px 12px;
   font-size: 0.75rem;
   line-height: 1.45;
   text-align: right;
+  /* sits over the globe, so it carries its own dark ground, like the controls */
+  background: rgba(0, 0, 0, 0.72);
+  border-radius: 12px;
 }
 .toggles {
   display: flex;
@@ -695,7 +708,6 @@ main,
   height: 8px;
   border-radius: 50%;
   background: var(--c);
-  box-shadow: 0 0 8px var(--c);
   transition: opacity 0.2s;
 }
 .dot--air {
@@ -708,7 +720,7 @@ main,
   --c: var(--teal);
 }
 .dot--gap {
-  --c: #a0a0a8;
+  --c: #9e9ea8;
 }
 
 .info {
@@ -777,7 +789,7 @@ main,
 .explore__hint {
   position: absolute;
   left: 50%;
-  bottom: 96px;
+  bottom: 124px;
   translate: -50% 0;
   margin: 0;
   font-size: 0.8125rem;
@@ -943,9 +955,10 @@ input[type='range']:focus-visible::-moz-range-thumb {
     content: '';
     position: absolute;
     inset: 0 0 auto;
-    height: 64%;
+    /* sized by the script to end just past the last line (Story.boxFor) */
+    height: var(--scrim, 64%);
     z-index: -1;
-    background: linear-gradient(rgba(0, 0, 0, 0.86) 40%, rgba(0, 0, 0, 0));
+    background: linear-gradient(rgba(0, 0, 0, 0.86) calc(100% - 84px), rgba(0, 0, 0, 0));
     pointer-events: none;
   }
   .copy--center::before {
@@ -1012,9 +1025,92 @@ input[type='range']:focus-visible::-moz-range-thumb {
   }
 }
 
+/* short screens (a phone held sideways, a small laptop window): smaller words, kept to the veiled half */
+@media (max-height: 540px) and (min-aspect-ratio: 17/20) {
+  .copy {
+    padding-bottom: 24px;
+  }
+  .copy > *,
+  .copy--right > * {
+    max-width: min(30rem, 48vw);
+  }
+  .copy--center > * {
+    max-width: min(40rem, 80vw);
+  }
+  h1 {
+    font-size: clamp(2.25rem, 11vh, 3.5rem);
+  }
+  h2 {
+    font-size: clamp(1.625rem, 8vh, 2.5rem);
+  }
+  .lede {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+  }
+  .aside {
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+  }
+}
+/* the tuning detail under "Fewer, better alerts" is in the case study; short screens keep the headline facts */
+@media (max-height: 540px), (max-aspect-ratio: 17/20) and (max-height: 720px) {
+  .aside--prose {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- chapter fades */
+
+/* Scroll-driven fades for the chapter words (see Story.measureFades): each chapter is a view timeline,
+   and its words fade in and out over pixel ranges along it that the script measures. */
+@keyframes copy-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--lift);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes copy-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--lift));
+  }
+}
+@supports (animation-timeline: view()) {
+  .sda .chapter {
+    view-timeline: --chapter block;
+    --lift: 28px;
+  }
+  .sda .chapter:not(.chapter--hero) > .copy {
+    animation: copy-in linear both;
+    animation-timeline: --chapter;
+    animation-range: cover var(--i0) cover var(--i1);
+  }
+  .sda .chapter:not(.chapter--hero, .chapter--end) > .copy > * {
+    animation: copy-out linear both;
+    animation-timeline: --chapter;
+    animation-range: cover var(--o0) cover var(--o1);
+  }
+  .sda .chapter--hero > .copy {
+    animation: copy-out linear both;
+    animation-timeline: --chapter;
+    animation-range: cover var(--o0) cover var(--o1);
+  }
+}
+
 /* ---------------------------------------------------------------- reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
+  .sda .chapter {
+    --lift: 0px;
+  }
   .js .chapter--hero .copy > * {
     animation: fade 0.6s ease both;
   }

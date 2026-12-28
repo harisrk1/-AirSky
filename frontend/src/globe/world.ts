@@ -151,7 +151,7 @@ export class World {
   }
 
   /** How much the story copy covers each side of the screen, from where the rig slides the globe. */
-  readonly avoid = { left: 0, right: 0, top: 0, bottom: 0 }
+  readonly avoid = { left: 0, right: 0, top: 0, bottom: 0, box: { x0: 0, y0: 0, x1: 0, y1: 0, a: 0 } }
 
   /** Draw one frame. */
   render(v: View, dt: number, narrow = false) {
@@ -174,6 +174,14 @@ export class World {
       if (v.tally > 0.001) L.cols.summary(v.tally, v.cols * k)
       else L.cols.update(t, v.cols * k, v.fCells > 0.01 ? L.moments.longestCells : null, v.fCells)
       L.tiles.update(t, v.clean * k, v.gaps * k)
+      const tu = L.tiles.mesh.material.uniforms
+      this.renderer.getDrawingBufferSize(tu.uSize.value)
+      tu.uAvoid.value.set(this.avoid.left, this.avoid.right, this.avoid.top)
+      // the words' own box, in drawing-buffer pixels (y counted from the bottom, as the shader sees it)
+      const bx = this.avoid.box
+      const pr = this.renderer.getPixelRatio()
+      tu.uBox.value.set(bx.x0 * pr, (this.h - bx.y1) * pr, bx.x1 * pr, (this.h - bx.y0) * pr)
+      tu.uBoxA.value = bx.a
       L.jumpArc?.set(v.jump, k * Math.min(1, v.jump * 4))
       for (const a of L.shipArcs) a.set(v.shipArcs, k * Math.min(1, v.shipArcs * 3) * 0.9)
     }

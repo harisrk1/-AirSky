@@ -3,7 +3,7 @@ import { lerpRig, type Rig } from './camera'
 import { biggestJump, type GlobeFile, prepare, sampleTrack, searchTime } from './data'
 import { duration, pktDay, pktTime, withArticle } from './format'
 import { haversineKm, latLonToVec3, lerpAngle, vec3ToLatLon } from './geo'
-import { peakTime } from './story'
+import { fadeRanges, peakTime } from './story'
 
 /** A tiny dataset: one aircraft flying east, with one spoofed report far to the north. */
 function file(): GlobeFile {
@@ -124,5 +124,34 @@ describe('formatting', () => {
     expect(withArticle('Arabian Sea')).toBe('the Arabian Sea')
     expect(withArticle('UAE')).toBe('the UAE')
     expect(withArticle('Iran')).toBe('Iran')
+  })
+})
+
+describe('chapter word fades', () => {
+  // a 220vh chapter on a 1000×640 screen, headline resting 170px into its 640px sticky copy
+  const g = { H: 1408, rest: 170, copyH: 640, vh: 640, barBottom: 52, fIn: 128, fOut: 192, first: false, last: false }
+
+  it('is fully faded out 4px before the headline meets the bar', () => {
+    const r = fadeRanges(g)
+    // along the cover range, position c puts the chapter's bottom at vh + H - c; the copy is pinned
+    // until that bottom reaches copyH, then the headline sits at (bottom - copyH) + rest
+    const headlineAt = (c: number) => Math.min(g.rest, g.vh + g.H - c - g.copyH + g.rest)
+    expect(headlineAt(r.o1)).toBeCloseTo(g.barBottom + 4)
+    expect(r.o1 - r.o0).toBeCloseTo(g.fOut)
+  })
+
+  it('fades in as the headline rises over the bottom edge', () => {
+    const r = fadeRanges(g)
+    // entering, the chapter's top is at vh - c, so the headline is at vh - c + rest
+    expect(g.vh - r.i0 + g.rest).toBe(g.vh)
+    expect(r.i1 - r.i0).toBe(g.fIn)
+  })
+
+  it('lets the hero leave early and keeps the last chapter up', () => {
+    const hero = fadeRanges({ ...g, first: true })
+    expect(hero.o1).toBeLessThanOrEqual(0.6 * g.H + g.vh / 2)
+    const end = fadeRanges({ ...g, last: true })
+    expect(end.o0).toBeGreaterThan(1e5)
+    expect(end.o1).toBeGreaterThan(end.o0)
   })
 })

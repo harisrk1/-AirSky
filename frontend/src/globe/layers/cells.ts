@@ -1,6 +1,6 @@
 import {
   AdditiveBlending, BufferAttribute, CircleGeometry, Color, CylinderGeometry, DynamicDrawUsage,
-  InstancedBufferAttribute, InstancedMesh, Matrix4, NormalBlending, ShaderMaterial, Vector3, type Camera,
+  InstancedBufferAttribute, InstancedMesh, Matrix4, NormalBlending, ShaderMaterial, Vector2, Vector3, Vector4, type Camera,
 } from 'three'
 import { type CellGeo, type Dataset, toFrame } from '../data'
 import { DEG, frameAt, kmToUnits, latLonToVec3 } from '../geo'
@@ -288,6 +288,8 @@ export class Columns {
     }
     for (const a of [this.aHeight, this.aLevel, this.aAlpha, this.gLevel, this.gAlpha]) a.needsUpdate = true
     this.mesh.material.uniforms.uGlobal.value = 1
+    // (a fast scroll can arrive here straight from a chapter where this layer was hidden)
+    this.mesh.visible = this.glow.visible = alpha > 0.001
   }
 
   /** Heights and colours at time `ms`; `alpha` fades the whole layer; `focus` brightens some cells. */
@@ -370,6 +372,10 @@ const tileVertex = /* glsl */ `
 `
 const tileFragment = /* glsl */ `
   uniform float uPixelRatio;
+  uniform vec2 uSize;
+  uniform vec3 uAvoid; // left, right, top: keep the hatching out from behind the words
+  uniform vec4 uBox; // and out of the words' own box (x0, y0, x1, y1 in buffer pixels)
+  uniform float uBoxA;
   varying float vKind;
   varying float vAlpha;
   varying float vR;
@@ -380,6 +386,13 @@ const tileFragment = /* glsl */ `
     float nd = (stripe * 0.72 + edge * 0.5);
     float clean = 0.07 + edge * 0.5;
     float a = mix(clean, nd, vKind) * vAlpha;
+    vec2 q = gl_FragCoord.xy / uSize;
+    a *= 1.0 - uAvoid.x * (1.0 - smoothstep(0.44, 0.54, q.x));
+    a *= 1.0 - uAvoid.y * (1.0 - smoothstep(0.56, 0.46, q.x));
+    a *= 1.0 - uAvoid.z * (1.0 - smoothstep(0.56, 0.46, q.y));
+    vec2 out2 = max(uBox.xy - gl_FragCoord.xy, gl_FragCoord.xy - uBox.zw);
+    float away = max(out2.x, out2.y);
+    a *= 1.0 - uBoxA * (1.0 - smoothstep(0.0, 36.0 * uPixelRatio, away));
     vec3 col = mix(vec3(0.62, 0.78, 1.0), vec3(0.62, 0.62, 0.66), vKind);
     gl_FragColor = vec4(col, a);
   }
@@ -401,7 +414,7 @@ export class Tiles {
       geo,
       new ShaderMaterial({
         vertexShader: tileVertex, fragmentShader: tileFragment,
-        uniforms: { uPixelRatio: { value: pixelRatio } },
+        uniforms: { uPixelRatio: { value: pixelRatio }, uSize: { value: new Vector2(1, 1) }, uAvoid: { value: new Vector3() }, uBox: { value: new Vector4() }, uBoxA: { value: 0 } },
         transparent: true, depthWrite: false, blending: NormalBlending,
       }),
       Math.max(1, n),

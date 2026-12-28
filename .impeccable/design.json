@@ -1,0 +1,718 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T16:38:25+00:00",
+  "title": "Design System: AIRSKY in 3D",
+  "extensions": {
+    "scope": "3D story surface only: frontend/3d/index.html, frontend/src/globe/. The 2D React map app is not covered.",
+    "colorMeta": {
+      "black": {
+        "role": "neutral",
+        "displayName": "Black",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#f5f5f7",
+        "tonalRamp": [
+          "oklch(15% 0.001 286)",
+          "oklch(26% 0.002 286)",
+          "oklch(38% 0.002 286)",
+          "oklch(49% 0.002 286)",
+          "oklch(61% 0.002 286)",
+          "oklch(72% 0.002 286)",
+          "oklch(84% 0.002 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Dim",
+        "canonical": "#a1a1a6",
+        "tonalRamp": [
+          "oklch(15% 0.004 286)",
+          "oklch(26% 0.005 286)",
+          "oklch(38% 0.006 286)",
+          "oklch(49% 0.007 286)",
+          "oklch(61% 0.007 286)",
+          "oklch(72% 0.006 286)",
+          "oklch(84% 0.005 286)",
+          "oklch(95% 0.004 286)"
+        ]
+      },
+      "mute": {
+        "role": "neutral",
+        "displayName": "Mute",
+        "canonical": "#86868b",
+        "tonalRamp": [
+          "oklch(15% 0.004 286)",
+          "oklch(26% 0.005 286)",
+          "oklch(38% 0.006 286)",
+          "oklch(49% 0.007 286)",
+          "oklch(61% 0.007 286)",
+          "oklch(72% 0.006 286)",
+          "oklch(84% 0.005 286)",
+          "oklch(95% 0.004 286)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgba(255, 255, 255, 0.12)"
+      },
+      "hairline-hover": {
+        "role": "neutral",
+        "displayName": "Hairline, hover",
+        "canonical": "rgba(255, 255, 255, 0.28)"
+      },
+      "link-blue": {
+        "role": "primary",
+        "displayName": "Link Blue",
+        "canonical": "#2997ff",
+        "tonalRamp": [
+          "oklch(15% 0.102 252)",
+          "oklch(26% 0.124 252)",
+          "oklch(38% 0.147 252)",
+          "oklch(49% 0.170 252)",
+          "oklch(61% 0.170 252)",
+          "oklch(72% 0.147 252)",
+          "oklch(84% 0.124 252)",
+          "oklch(95% 0.102 252)"
+        ]
+      },
+      "action-blue": {
+        "role": "primary",
+        "displayName": "Action Blue",
+        "canonical": "#0071e3",
+        "tonalRamp": [
+          "oklch(15% 0.109 256)",
+          "oklch(26% 0.133 256)",
+          "oklch(38% 0.157 256)",
+          "oklch(49% 0.181 256)",
+          "oklch(61% 0.181 256)",
+          "oklch(72% 0.157 256)",
+          "oklch(84% 0.133 256)",
+          "oklch(95% 0.109 256)"
+        ]
+      },
+      "action-blue-hover": {
+        "role": "primary",
+        "displayName": "Action Blue, hover",
+        "canonical": "#0077ed",
+        "tonalRamp": [
+          "oklch(15% 0.112 256)",
+          "oklch(26% 0.137 256)",
+          "oklch(38% 0.162 256)",
+          "oklch(49% 0.186 256)",
+          "oklch(61% 0.186 256)",
+          "oklch(72% 0.162 256)",
+          "oklch(84% 0.137 256)",
+          "oklch(95% 0.112 256)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#0b0b0d",
+        "tonalRamp": [
+          "oklch(15% 0.002 286)",
+          "oklch(26% 0.003 286)",
+          "oklch(38% 0.003 286)",
+          "oklch(49% 0.004 286)",
+          "oklch(61% 0.004 286)",
+          "oklch(72% 0.003 286)",
+          "oklch(84% 0.003 286)",
+          "oklch(95% 0.002 286)"
+        ]
+      },
+      "track-grey": {
+        "role": "neutral",
+        "displayName": "Track Grey",
+        "canonical": "#3a3a3c",
+        "tonalRamp": [
+          "oklch(15% 0.002 286)",
+          "oklch(26% 0.002 286)",
+          "oklch(38% 0.003 286)",
+          "oklch(49% 0.003 286)",
+          "oklch(61% 0.003 286)",
+          "oklch(72% 0.003 286)",
+          "oklch(84% 0.002 286)",
+          "oklch(95% 0.002 286)"
+        ]
+      },
+      "ground-scrim": {
+        "role": "neutral",
+        "displayName": "Ground Scrim",
+        "canonical": "rgba(0, 0, 0, 0.72)"
+      },
+      "degraded-yellow": {
+        "role": "data",
+        "displayName": "Degraded Yellow",
+        "canonical": "#ffd60a",
+        "tonalRamp": [
+          "oklch(15% 0.102 95)",
+          "oklch(26% 0.124 95)",
+          "oklch(38% 0.147 95)",
+          "oklch(49% 0.169 95)",
+          "oklch(61% 0.169 95)",
+          "oklch(72% 0.147 95)",
+          "oklch(84% 0.124 95)",
+          "oklch(95% 0.102 95)"
+        ]
+      },
+      "medium-orange": {
+        "role": "data",
+        "displayName": "Medium Orange",
+        "canonical": "#ff9f0a",
+        "tonalRamp": [
+          "oklch(15% 0.096 67)",
+          "oklch(26% 0.118 67)",
+          "oklch(38% 0.139 67)",
+          "oklch(49% 0.160 67)",
+          "oklch(61% 0.160 67)",
+          "oklch(72% 0.139 67)",
+          "oklch(84% 0.118 67)",
+          "oklch(95% 0.096 67)"
+        ]
+      },
+      "high-red": {
+        "role": "data",
+        "displayName": "High Red",
+        "canonical": "#ff453a",
+        "tonalRamp": [
+          "oklch(15% 0.126 28)",
+          "oklch(26% 0.154 28)",
+          "oklch(38% 0.182 28)",
+          "oklch(49% 0.210 28)",
+          "oklch(61% 0.210 28)",
+          "oklch(72% 0.182 28)",
+          "oklch(84% 0.154 28)",
+          "oklch(95% 0.126 28)"
+        ]
+      },
+      "ship-teal": {
+        "role": "data",
+        "displayName": "Ship Teal",
+        "canonical": "#64d2ff",
+        "tonalRamp": [
+          "oklch(15% 0.067 228)",
+          "oklch(26% 0.082 228)",
+          "oklch(38% 0.096 228)",
+          "oklch(49% 0.111 228)",
+          "oklch(61% 0.111 228)",
+          "oklch(72% 0.096 228)",
+          "oklch(84% 0.082 228)",
+          "oklch(95% 0.067 228)"
+        ]
+      },
+      "ship-spoofed": {
+        "role": "data",
+        "displayName": "Ship Spoofed",
+        "canonical": "#b4ecff",
+        "tonalRamp": [
+          "oklch(15% 0.035 221)",
+          "oklch(26% 0.043 221)",
+          "oklch(38% 0.051 221)",
+          "oklch(49% 0.059 221)",
+          "oklch(61% 0.059 221)",
+          "oklch(72% 0.051 221)",
+          "oklch(84% 0.043 221)",
+          "oklch(95% 0.035 221)"
+        ]
+      },
+      "aircraft-warm-white": {
+        "role": "data",
+        "displayName": "Aircraft Warm White",
+        "canonical": "#fff3df",
+        "tonalRamp": [
+          "oklch(15% 0.017 81)",
+          "oklch(26% 0.020 81)",
+          "oklch(38% 0.024 81)",
+          "oklch(49% 0.027 81)",
+          "oklch(61% 0.027 81)",
+          "oklch(72% 0.024 81)",
+          "oklch(84% 0.020 81)",
+          "oklch(95% 0.017 81)"
+        ]
+      },
+      "clean-blue": {
+        "role": "data",
+        "displayName": "Clean Blue",
+        "canonical": "#9ec7ff",
+        "tonalRamp": [
+          "oklch(15% 0.051 256)",
+          "oklch(26% 0.062 256)",
+          "oklch(38% 0.074 256)",
+          "oklch(49% 0.085 256)",
+          "oklch(61% 0.085 256)",
+          "oklch(72% 0.074 256)",
+          "oklch(84% 0.062 256)",
+          "oklch(95% 0.051 256)"
+        ]
+      },
+      "no-data-grey": {
+        "role": "data",
+        "displayName": "No-Data Grey",
+        "canonical": "#9e9ea8",
+        "tonalRamp": [
+          "oklch(15% 0.006 286)",
+          "oklch(26% 0.008 286)",
+          "oklch(38% 0.009 286)",
+          "oklch(49% 0.011 286)",
+          "oklch(61% 0.011 286)",
+          "oklch(72% 0.009 286)",
+          "oklch(84% 0.008 286)",
+          "oklch(95% 0.006 286)"
+        ]
+      },
+      "ocean": {
+        "role": "globe",
+        "displayName": "Ocean",
+        "canonical": "#03060c",
+        "tonalRamp": [
+          "oklch(15% 0.010 256)",
+          "oklch(26% 0.012 256)",
+          "oklch(38% 0.014 256)",
+          "oklch(49% 0.016 256)",
+          "oklch(61% 0.016 256)",
+          "oklch(72% 0.014 256)",
+          "oklch(84% 0.012 256)",
+          "oklch(95% 0.010 256)"
+        ]
+      },
+      "land-dot": {
+        "role": "globe",
+        "displayName": "Land Dot",
+        "canonical": "#3f4a5c",
+        "tonalRamp": [
+          "oklch(15% 0.019 260)",
+          "oklch(26% 0.023 260)",
+          "oklch(38% 0.027 260)",
+          "oklch(49% 0.031 260)",
+          "oklch(61% 0.031 260)",
+          "oklch(72% 0.027 260)",
+          "oklch(84% 0.023 260)",
+          "oklch(95% 0.019 260)"
+        ]
+      },
+      "land-dot-region": {
+        "role": "globe",
+        "displayName": "Land Dot, region",
+        "canonical": "#7d8aa0",
+        "tonalRamp": [
+          "oklch(15% 0.021 261)",
+          "oklch(26% 0.025 261)",
+          "oklch(38% 0.030 261)",
+          "oklch(49% 0.034 261)",
+          "oklch(61% 0.034 261)",
+          "oklch(72% 0.030 261)",
+          "oklch(84% 0.025 261)",
+          "oklch(95% 0.021 261)"
+        ]
+      },
+      "limb-rim": {
+        "role": "globe",
+        "displayName": "Limb Rim",
+        "canonical": "#1f4f9e",
+        "tonalRamp": [
+          "oklch(15% 0.078 260)",
+          "oklch(26% 0.096 260)",
+          "oklch(38% 0.113 260)",
+          "oklch(49% 0.130 260)",
+          "oklch(61% 0.130 260)",
+          "oklch(72% 0.113 260)",
+          "oklch(84% 0.096 260)",
+          "oklch(95% 0.078 260)"
+        ]
+      },
+      "coastline": {
+        "role": "globe",
+        "displayName": "Coastline",
+        "canonical": "#5d6b82",
+        "tonalRamp": [
+          "oklch(15% 0.023 260)",
+          "oklch(26% 0.028 260)",
+          "oklch(38% 0.033 260)",
+          "oklch(49% 0.038 260)",
+          "oklch(61% 0.038 260)",
+          "oklch(72% 0.033 260)",
+          "oklch(84% 0.028 260)",
+          "oklch(95% 0.023 260)"
+        ]
+      },
+      "atmosphere": {
+        "role": "globe",
+        "displayName": "Atmosphere",
+        "canonical": "#2f6fe0",
+        "tonalRamp": [
+          "oklch(15% 0.104 261)",
+          "oklch(26% 0.127 261)",
+          "oklch(38% 0.150 261)",
+          "oklch(49% 0.173 261)",
+          "oklch(61% 0.173 261)",
+          "oklch(72% 0.150 261)",
+          "oklch(84% 0.127 261)",
+          "oklch(95% 0.104 261)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The hero headline only, max 11ch."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One per chapter; data facts spliced in."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "The chapter sentence, Dim with Ink strong."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "The large pill and arrow links."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Info panel heading."
+      },
+      "aside": {
+        "displayName": "Aside",
+        "purpose": "Legends and method notes, Mute."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "AIRSKY in the bar, always capitals."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Nav, chips, toggles, HUD, dock readout, hint, cue; tabular figures."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Footer, info note, sim note, sea and city labels."
+      },
+      "place-country": {
+        "displayName": "Country label",
+        "purpose": "Uppercase, +0.16em, Ink at 80%, dark halo."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Dock credit line."
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel-float",
+        "value": "0 18px 48px rgba(0, 0, 0, 0.6)",
+        "purpose": "Info panel only."
+      },
+      {
+        "name": "label-halo-country",
+        "value": "0 0 2px #000, 0 0 8px #000",
+        "purpose": "Country labels over the dot field."
+      },
+      {
+        "name": "label-halo-place",
+        "value": "0 0 2px #000, 0 0 3px #000, 0 0 10px #000",
+        "purpose": "Sea and city labels over hatching and columns."
+      },
+      {
+        "name": "thumb-focus",
+        "value": "0 0 0 3px #000, 0 0 0 5px #2997ff",
+        "purpose": "Range thumb focus ring."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "House curve for every CSS transition and keyframe."
+      },
+      {
+        "name": "ease-explore-leave",
+        "value": "cubic-bezier(0.45, 0, 0.55, 1) 0.35s",
+        "purpose": "Explore layer fading out."
+      },
+      {
+        "name": "globe-fade-in",
+        "value": "1.6s",
+        "purpose": "Canvas opacity after first frame (0.4s ease with reduced motion)."
+      },
+      {
+        "name": "intro-swing",
+        "value": "3.2s, quartic ease-out from lat 8 lon 22 dist 9",
+        "purpose": "Planet arrives from deep space (skipped with reduced motion)."
+      },
+      {
+        "name": "hero-rise",
+        "value": "1.4s, 22px + blur(6px) to none, delays 0 / 0.18s / 0.9s",
+        "purpose": "Hero copy entrance (0.6s plain fade with reduced motion)."
+      },
+      {
+        "name": "cue-nudge",
+        "value": "2.4s x2 after 1.8s",
+        "purpose": "Scroll cue, then still."
+      },
+      {
+        "name": "hero-drift",
+        "value": "90 data s/s, 30 min loop; sway ±2.2° lon, 13s",
+        "purpose": "Hero idle life; off with reduced motion."
+      },
+      {
+        "name": "scene-damp",
+        "value": "exp rate 6.5/s",
+        "purpose": "Scene follows a damped copy of scroll; none with reduced motion."
+      },
+      {
+        "name": "chapter-flight",
+        "value": "easeInOutCubic between chapters, linear within",
+        "purpose": "Camera keyframe interpolation."
+      },
+      {
+        "name": "copy-fade",
+        "value": "in clamp(0.2vh,110,220)px, out clamp(0.3vh,160,300)px, lift 28px (0 reduced)",
+        "purpose": "Scroll-driven copy fades via view-timeline, script fallback smoothed at 14/s."
+      },
+      {
+        "name": "story-out",
+        "value": "0.4s",
+        "purpose": "Story steps back when explore opens; back in at 0.6s."
+      },
+      {
+        "name": "explore-in",
+        "value": "0.6s after 0.12s",
+        "purpose": "Explore controls arrive."
+      },
+      {
+        "name": "explore-blend",
+        "value": "exp rate 4/s",
+        "purpose": "Scene cross-fade story to explore."
+      },
+      {
+        "name": "explore-camera",
+        "value": "exp rate 9/s; layers 6/s; inertia decay 3.2/s",
+        "purpose": "Explore damping; immediate and inertia-free with reduced motion."
+      },
+      {
+        "name": "play-speed",
+        "value": "8 data min/s",
+        "purpose": "Dock playback."
+      },
+      {
+        "name": "dip",
+        "value": "420ms opacity 0.2 to 1, ease-out",
+        "purpose": "Reduced-motion cut between chapters, explore entry/exit, fly-to."
+      },
+      {
+        "name": "micro",
+        "value": "0.2s colour; press 0.97 pill / 0.94 play; arrow 3px 0.25s; hint 0.8s",
+        "purpose": "Control feedback."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "(max-aspect-ratio: 17/20)"
+      },
+      {
+        "name": "xs",
+        "value": "(max-width: 420px)"
+      }
+    ],
+    "globe": {
+      "land": "Natural Earth land rasterised to a 4096 or 2048 texture, drawn as dots (#3f4a5c, region #7d8aa0); coast lines #5d6b82 at 0.32",
+      "atmosphere": "back-face shell r=1.09, #2f6fe0, strength 0.75, additive",
+      "stars": 1400,
+      "aircraft": {
+        "normal": "#fff3df",
+        "flagged": "#ffd60a",
+        "emergency": "#ff453a",
+        "headSize": 7,
+        "trailSize": 3,
+        "trailCount": 24,
+        "maxVisible": 900
+      },
+      "ships_simulated": {
+        "normal": "#64d2ff",
+        "flagged": "#b4ecff",
+        "headSize": 7.5,
+        "trailSize": 2.6,
+        "trailCount": 8,
+        "maxVisible": 400
+      },
+      "columns": {
+        "levels": [
+          "#ffd60a",
+          "#ff9f0a",
+          "#ff453a"
+        ],
+        "cap": "#fff5e0",
+        "heightScale": "min(1, max(0.3, dist / 0.32))"
+      },
+      "tiles": {
+        "clean": "#9ec7ff faint fill",
+        "noData": "#9e9ea8 screen-space hatching, 6px period",
+        "exploreStrength": {
+          "clean": 0.7,
+          "noData": 0.5
+        }
+      },
+      "arcs": {
+        "jump": "#ff453a, width 0.0011",
+        "shipSpoof": "#ff9f0a, width 0.00009, alpha 0.9"
+      },
+      "dprAdapt": "drops 0.25 per step after 90 slow frames, never below 1x; max 2x"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Pill",
+      "kind": "button",
+      "refersTo": "pill",
+      "description": "The one filled action: Explore the globe.",
+      "html": "<button class=\"ds-pill\" type=\"button\">Explore the globe</button>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 26px;border:0;border-radius:980px;background:#0071e3;color:#fff;font-family:'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;font-size:1.0625rem;font-weight:500;letter-spacing:-0.01em;cursor:pointer;transition:background-color .2s,transform .2s cubic-bezier(0.16, 1, 0.3, 1)}.ds-pill:hover{background:#0077ed}.ds-pill:active{transform:scale(.97)}.ds-pill:focus-visible{outline:2px solid #2997ff;outline-offset:3px}.ds-pill:disabled{opacity:.4;cursor:default}"
+    },
+    {
+      "name": "Small Pill",
+      "kind": "button",
+      "refersTo": "pill-small",
+      "description": "The bar's Explore the globe action.",
+      "html": "<button class=\"ds-pill-sm\" type=\"button\">Explore the globe</button>",
+      "css": ".ds-pill-sm{display:inline-flex;align-items:center;height:30px;padding:0 14px;border:0;border-radius:980px;background:#0071e3;color:#fff;font-family:'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;font-size:.8125rem;font-weight:500;cursor:pointer;transition:background-color .2s,transform .2s cubic-bezier(0.16, 1, 0.3, 1)}.ds-pill-sm:hover{background:#0077ed}.ds-pill-sm:active{transform:scale(.97)}.ds-pill-sm:focus-visible{outline:2px solid #2997ff;outline-offset:3px}"
+    },
+    {
+      "name": "Arrow Link",
+      "kind": "custom",
+      "refersTo": "link-blue",
+      "description": "Secondary destinations at the end of the story.",
+      "html": "<a class=\"ds-more\" href=\"#\">Open the 2D map<svg viewBox=\"0 0 8 14\" width=\"7\" height=\"12\" aria-hidden=\"true\"><path d=\"M1 1l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a>",
+      "css": ".ds-more{display:inline-flex;align-items:center;gap:6px;font-family:'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;font-size:1.0625rem;color:#2997ff;text-decoration:none}.ds-more svg{transition:transform .25s cubic-bezier(0.16, 1, 0.3, 1)}.ds-more:hover svg{transform:translateX(3px)}.ds-more:focus-visible{outline:2px solid #2997ff;outline-offset:3px;border-radius:6px}.ds-more:active{opacity:.8}"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Fly-to moments and the back button in explore.",
+      "html": "<button class=\"ds-chip\" type=\"button\">Busiest moment</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:1px solid rgba(255,255,255,.12);border-radius:980px;background:rgba(0,0,0,.72);font-family:'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;font-size:.8125rem;color:#a1a1a6;cursor:pointer;transition:color .2s,border-color .2s,background-color .2s}.ds-chip:hover{color:#f5f5f7;border-color:rgba(255,255,255,.28)}.ds-chip:focus-visible{outline:2px solid #2997ff;outline-offset:3px}.ds-chip:active{color:#f5f5f7}"
+    },
+    {
+      "name": "Layer Toggle",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Layer on/off with a flat dot in the layer's colour.",
+      "html": "<button class=\"ds-toggle\" type=\"button\" aria-pressed=\"true\"><i class=\"ds-dot\"></i>Interference</button><button class=\"ds-toggle\" type=\"button\" aria-pressed=\"false\"><i class=\"ds-dot\"></i>Coverage</button>",
+      "css": ".ds-toggle{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;margin:4px;border:1px solid rgba(255,255,255,.12);border-radius:980px;background:rgba(0,0,0,.72);font-family:'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;font-size:.8125rem;color:#f5f5f7;cursor:pointer;transition:color .2s,border-color .2s}.ds-toggle:hover{border-color:rgba(255,255,255,.28)}.ds-toggle:focus-visible{outline:2px solid #2997ff;outline-offset:3px}.ds-toggle[aria-pressed=false]{color:#86868b}.ds-dot{width:8px;height:8px;border-radius:50%;background:#ff9f0a;transition:opacity .2s}.ds-toggle[aria-pressed=false] .ds-dot{background:#9e9ea8;opacity:.25}"
+    },
+    {
+      "name": "Segment",
+      "kind": "nav",
+      "refersTo": "segment",
+      "description": "Real day / Simulation switch.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button type=\"button\" aria-pressed=\"true\">Real day</button><button type=\"button\" aria-pressed=\"false\">Simulation</button></div>",
+      "css": ".ds-seg{display:inline-flex;padding:3px;border:1px solid rgba(255,255,255,.12);border-radius:980px;background:rgba(0,0,0,.72)}.ds-seg button{height:28px;padding:0 14px;border:0;border-radius:980px;background:transparent;font-family:'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;font-size:.8125rem;color:#a1a1a6;cursor:pointer;transition:color .2s,background-color .2s}.ds-seg button:hover{color:#f5f5f7}.ds-seg button:focus-visible{outline:2px solid #2997ff;outline-offset:3px}.ds-seg button[aria-pressed=true]{background:#f5f5f7;color:#000}.ds-seg button:active{opacity:.85}"
+    },
+    {
+      "name": "Info Panel",
+      "kind": "card",
+      "refersTo": "info-panel",
+      "description": "Details for a tapped column, aircraft or ship, with its source.",
+      "html": "<aside class=\"ds-info\"><h3>GPS interference</h3><dl><dt>Level</dt><dd class=\"warn\">High</dd><dt>Aircraft affected</dt><dd>7 of 9</dd></dl><p>One map cell, about 45 km across.</p></aside>",
+      "css": ".ds-info{width:300px;padding:18px 20px 16px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:#0b0b0d;box-shadow:0 18px 48px rgba(0,0,0,.6);font-family:'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;color:#f5f5f7}.ds-info h3{margin:0 0 12px;font-size:1.0625rem;font-weight:600;letter-spacing:-.01em}.ds-info dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:.8125rem;font-variant-numeric:tabular-nums}.ds-info dt{color:#86868b}.ds-info dd{margin:0;text-align:right}.ds-info dd.warn{color:#ffd60a}.ds-info p{margin:12px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.12);font-size:.75rem;line-height:1.5;color:#86868b}"
+    },
+    {
+      "name": "Time Dock",
+      "kind": "custom",
+      "refersTo": "dock",
+      "description": "Play, scrub and read the time in explore, with the data credit.",
+      "html": "<div class=\"ds-dock\"><button class=\"ds-play\" type=\"button\" aria-label=\"Play\"><svg viewBox=\"0 0 14 16\" width=\"13\" height=\"15\" aria-hidden=\"true\"><path d=\"M2 1.5v13l11-6.5z\" fill=\"currentColor\"/></svg></button><input type=\"range\" min=\"0\" max=\"720\" value=\"240\" aria-label=\"Time\"><p class=\"ds-read\"><b>17 Jun · 21:05 PKT</b><span>41 aircraft with degraded GPS</span></p><p class=\"ds-credit\">Aircraft: adsb.lol (ODbL) · Land: Natural Earth</p></div>",
+      "css": ".ds-dock{width:640px;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;padding:12px 18px 10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:24px;background:rgba(0,0,0,.78);font-family:'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif}.ds-play{grid-row:span 2;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:#f5f5f7;color:#000;cursor:pointer;transition:transform .2s cubic-bezier(0.16, 1, 0.3, 1)}.ds-play svg{margin-left:2px}.ds-play:hover{background:#fff}.ds-play:active{transform:scale(.94)}.ds-play:focus-visible{outline:2px solid #2997ff;outline-offset:3px}.ds-dock input{width:100%;accent-color:#f5f5f7}.ds-read{margin:0;display:flex;justify-content:space-between;gap:12px;font-size:.8125rem;font-variant-numeric:tabular-nums;color:#a1a1a6}.ds-read b{color:#f5f5f7;font-weight:500}.ds-credit{grid-column:1/-1;margin:2px 0 0;font-size:.6875rem;color:#86868b}"
+    },
+    {
+      "name": "Simulated Badge",
+      "kind": "chip",
+      "refersTo": "sim-badge",
+      "description": "HUD marker shown in simulated chapters.",
+      "html": "<span class=\"ds-sim\">Simulated data</span>",
+      "css": ".ds-sim{display:inline-block;padding:3px 10px;border:1px solid rgba(100,210,255,.5);border-radius:980px;font-family:'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;font-size:.8125rem;color:#64d2ff}"
+    },
+    {
+      "name": "Legend Keys",
+      "kind": "custom",
+      "refersTo": "degraded-yellow",
+      "description": "Inline keys: flat dots for lights, hexagons for map cells.",
+      "html": "<p class=\"ds-keys\"><span class=\"ds-key ds-k-deg\">Degraded GPS</span><span class=\"ds-key ds-hex ds-k-high\">High</span><span class=\"ds-key ds-hex ds-k-gap\">No data</span></p>",
+      "css": ".ds-keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-family:'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;font-size:.9375rem;color:#a1a1a6}.ds-key{display:inline-flex;align-items:center;gap:7px}.ds-key::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}.ds-k-deg{--c:#ffd60a}.ds-k-high{--c:#ff453a}.ds-hex::before{width:11px;height:10px;border-radius:2px;box-shadow:none;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}.ds-k-gap::before{background:repeating-linear-gradient(135deg,rgba(160,160,168,.85) 0 1.5px,transparent 1.5px 3.5px)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Night-Side Product Film",
+    "overview": "The planet is the product shot. The page is pure black, and a WebGL Earth fills it: the night side seen from orbit, a blue-black ocean, land drawn as a fine field of graphite dots with hairline coasts, and one thin blue atmospheric limb. Over it, large white Geist display type with tight tracking tells one story, chapter by chapter, while native scroll scrubs the night of 17 June 2025 forward. The camera never cuts in the normal path; it glides between chapter keyframes on a damped copy of the scroll position, and the words fade with the real scroll position so they never lag the thumb.\n\nThe data is the colour. Everything that is not data is black, white or one of three greys; the only chroma on the page comes from what AIRSKY measured: warm-white aircraft pinpoints with fading trails, interference rising as hexagonal light columns in the dark-mode system yellow, orange and red, and teal for ships, which are simulated and say so wherever they appear. Blue is reserved for the atmosphere, links, focus and the one primary action.\n\nChrome recedes. A 52px hairline-free top bar fades from 78% black to nothing; controls in explore mode are pill outlines on a 72% black ground; there are no cards in the story and no gradient text. Provenance is part of the design, not a footer afterthought: aircraft from adsb.lol (ODbL), land from Natural Earth, ships simulated, times in Pakistan time.",
+    "keyCharacteristics": [
+      "Full-bleed WebGL globe on `#000`, one fixed canvas behind everything.",
+      "White Geist display type, weight 650, negative tracking; grey ledes with white emphasis.",
+      "Colour only from the data: yellow, orange, red interference; warm-white aircraft; teal simulated ships.",
+      "Scroll is native; the scene follows a damped copy of it and the copy fades on the real one.",
+      "Pills everywhere a thing can be pressed; hairline rules everywhere a thing is separated.",
+      "Every simulated element is labelled simulated, and every data layer carries its source."
+    ],
+    "rules": [
+      {
+        "name": "The Data Is The Colour Rule",
+        "body": "Chroma appears only where it encodes something measured or simulated; chrome stays black, white and grey, and blue is held for the atmosphere, links, focus and the one primary action.",
+        "section": "colors"
+      },
+      {
+        "name": "The Simulated Is Teal Rule",
+        "body": "Ships and anything sourced from the scripted simulation carry teal and the word \"simulated\" (HUD badge, explore note, dock credit, info note). Real-day data never wears teal.",
+        "section": "colors"
+      },
+      {
+        "name": "The Gaps Are Never Clear Rule",
+        "body": "No-data cells are hatched grey and checked cells are faint blue; a blank patch must never read as safe sky, so coverage is on by default in explore.",
+        "section": "colors"
+      },
+      {
+        "name": "The Light Not Lift Rule",
+        "body": "Things on the globe glow; things over the globe sit on translucent black. Only the info panel casts a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the page `#000` and the globe full-bleed behind everything; the inline head background exists so there is never a white flash.",
+      "**Do** set headlines in Geist at weight 650 with negative tracking (-0.038em display, -0.032em headline) and ledes in Dim (#a1a1a6) with Ink `strong`.",
+      "**Do** colour only data: yellow (#ffd60a), orange (#ff9f0a), red (#ff453a) for interference level, warm white (#fff3df) for aircraft, teal (#64d2ff) for simulated ships.",
+      "**Do** label every simulated thing as simulated, and keep the source line (adsb.lol, ODbL; Natural Earth) wherever its data is drawn.",
+      "**Do** draw no-data as hatched grey and checked cells as faint blue, and keep coverage on by default.",
+      "**Do** make every pressable thing a pill (980px) and every divider a 0.12-white hairline.",
+      "**Do** use the house curve `cubic-bezier(0.16, 1, 0.3, 1)` and exponential damping for scene motion; tie copy fades to the real scroll position.",
+      "**Do** give reduced-motion visitors cuts with the 420ms dip, never flights."
+    ],
+    "donts": [
+      "**Don't** hijack scroll; the page scrolls natively and the scene follows.",
+      "**Don't** use teal for real-day data, or blue for anything but links, focus, the atmosphere and the primary pill.",
+      "**Don't** add gradient text, glass (backdrop blur), cards in the story, or cast shadows other than the info panel's.",
+      "**Don't** bake place names into the globe texture, or let a label be clipped by the screen edge or overlap another.",
+      "**Don't** leave anything animating forever: the cue nudges twice, and the hero drift and sway stop once the story moves.",
+      "**Don't** let a fully faded chapter stay interactive; hidden copy is `visibility: hidden`."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "352e4a0e44a58879320b50be46f6ae18914b13c9418291075fff5fb67fe28c31"
+  }
+}

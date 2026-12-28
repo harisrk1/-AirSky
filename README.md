@@ -15,7 +15,7 @@ Its signature feature: interference that is **confirmed by both air and sea at o
 ![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
 ![MapLibre](https://img.shields.io/badge/MapLibre-deck.gl-0B1220)
 [![CI](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml/badge.svg)](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-49%20backend%20%C2%B7%2030%20frontend-2dd4bf)
+![Tests](https://img.shields.io/badge/tests-49%20backend%20%C2%B7%2033%20frontend-2dd4bf)
 
 ### ▶ [Open the live demo](https://harisrk1.github.io/-AirSky/) — no install, runs in your browser
 
@@ -325,7 +325,7 @@ Interactive docs at **http://localhost:8000/docs**. Times are epoch milliseconds
 ## Testing
 
 ```bash
-make test        # 48 backend tests (pytest, ~25 s) + 18 frontend tests (vitest)
+make test        # 49 backend tests (pytest, ~25 s) + 33 frontend tests (vitest)
 make lint        # ruff + mypy (backend) · oxlint + strict TypeScript (frontend)
 ```
 

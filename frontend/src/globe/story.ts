@@ -49,6 +49,30 @@ export interface StoryFrame {
   chapter: number
 }
 
+/**
+ * Where a chapter's words fade, as distances along the chapter's CSS "cover" view-timeline range
+ * (0 = the chapter's top meets the bottom of the screen). They fade in as the headline rises `fIn`
+ * pixels over the bottom edge, and fade out over `fOut` pixels, done 4px before the headline meets the
+ * bar. The first chapter (the hero) also fades out between 38% and 60% of its scroll; the last never does.
+ */
+export function fadeRanges(g: {
+  H: number; rest: number; copyH: number; vh: number; barBottom: number; fIn: number; fOut: number
+  first: boolean; last: boolean
+}): { i0: number; i1: number; o0: number; o1: number } {
+  const atBar = g.H + g.rest - g.barBottom - 4 + (g.vh - g.copyH)
+  let o0 = atBar - g.fOut
+  let o1 = atBar
+  if (g.first) {
+    o0 = Math.min(o0, 0.38 * g.H + g.vh / 2)
+    o1 = Math.min(o1, 0.6 * g.H + g.vh / 2)
+  }
+  if (g.last) o0 = o1 = 1e6
+  return { i0: g.rest, i1: g.rest + g.fIn, o0, o1: Math.max(o1, o0 + 1) }
+}
+
+// (guarded: this module is also loaded by the unit tests, outside a browser)
+const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false }
+
 export class Story {
   private keys: Key[] = []
   private tops: number[] = []
@@ -144,30 +168,153 @@ export class Story {
   }
 
   /** Fade and lift each chapter's copy from the real (unsmoothed) story position. */
-  updateCopy(p: number, narrow = false) {
+  private shownA: number[] = []
+  /** Where the words on screen are, in CSS pixels, and how visible: the globe keeps its labels and hatching out of this box. */
+  readonly textBox = { x0: 0, y0: 0, x1: 0, y1: 0, a: 0 }
+  private readonly bar = document.querySelector<HTMLElement>('.bar')
+  /**
+   * Where the browser can tie animations to scrolling itself (scroll-driven animations), the fades run
+   * in CSS on the compositor, in step with the scroll on every painted frame, even while a heavy WebGL
+   * frame keeps the main thread busy. This script then only measures where each fade begins and ends.
+   */
+  private readonly sda = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: view()')
+  private sized = ''
+  private frames = 0
+
+  /** Write each chapter’s fade ranges, in pixels along its scroll, for the CSS scroll-driven fades. */
+  private measureFades(vh: number, barBottom: number, fIn: number, fOut: number) {
     const last = this.copies.length - 1
-    // The words are pinned (sticky) from about 0.23 to 0.77 of their chapter. They are readable the
-    // moment their headline rises over the bottom edge, and gone before it slides under the bar on the
-    // way out, so whatever text is on screen is legible wherever a scroll or a page jump lands.
-    // (On phones the copy sits right under the bar: it arrives earlier and leaves sooner.)
-    const i0 = narrow ? -0.19 : -0.125
-    const i1 = narrow ? -0.12 : -0.06
-    const o0 = narrow ? 0.71 : 0.76
-    const o1 = narrow ? 0.78 : 0.84
     this.copies.forEach((el, i) => {
-      const local = p - i
-      const inA = i === 0 ? 1 : smoothstep(i0, i1, local)
-      const outA = i === last ? 1 : 1 - smoothstep(i === 0 ? 0.38 : o0, i === 0 ? 0.6 : o1, local)
-      const a = Math.min(inA, outA)
-      const lift = (1 - inA) * 28 - (1 - outA) * 28
+      const sec = el.parentElement
+      const head = el.querySelector<HTMLElement>('h1, h2')
+      if (!sec || !head) return
+      // the copy is sticky (so positioned): offsetTop is the headline's place in it, untouched by any nudge
+      const r = fadeRanges({
+        H: sec.offsetHeight, rest: head.offsetTop, copyH: el.offsetHeight, vh, barBottom, fIn, fOut,
+        first: i === 0, last: i === last,
+      })
+      const vals: [string, number][] = [['--i0', r.i0], ['--i1', r.i1], ['--o0', r.o0], ['--o1', r.o1]]
+      for (const [k, v] of vals) {
+        const s = `${Math.round(v)}px`
+        if (sec.style.getPropertyValue(k) !== s) sec.style.setProperty(k, s)
+      }
+    })
+    if (!document.documentElement.classList.contains('sda')) {
+      for (const el of this.copies) {
+        el.style.opacity = ''
+        el.style.transform = ''
+        el.dataset.a = ''
+      }
+      document.documentElement.classList.add('sda')
+    }
+  }
+
+  /**
+   * Fade each chapter's words in and out. The fades are measured in pixels of scroll from where the
+   * headline actually is, not in chapter fractions, so they behave the same at every screen height:
+   * the words are readable once their headline has risen a little way over the bottom edge, and fully
+   * gone before it can slide under the bar. A short time smoothing spreads a page jump's fade over a
+   * few frames instead of one, without ever letting the words reach the bar visible.
+   */
+  updateCopy(p: number, dt: number) {
+    const last = this.copies.length - 1
+    const vh = window.innerHeight
+    const barBottom = this.bar ? this.bar.getBoundingClientRect().bottom : 52
+    const fIn = clamp(vh * 0.2, 110, 220)
+    const fOut = clamp(vh * 0.3, 160, 300)
+    const k = 1 - Math.exp(-dt * 14)
+    if (this.sda) {
+      // re-measure on resize, and now and then for late changes (web font, facts filled in)
+      const size = `${window.innerWidth}x${vh}`
+      if (size !== this.sized || this.frames++ % 30 === 0) {
+        this.sized = size
+        this.measureFades(vh, barBottom, fIn, fOut)
+      }
+    }
+    // read every position first, then write, so the page is measured once per frame
+    const geo = this.copies.map((el) => {
+      const ch = el.parentElement!.getBoundingClientRect()
+      if (ch.bottom < -vh || ch.top > 2 * vh) return null
+      const box = el.getBoundingClientRect()
+      const head = (el.querySelector('h1, h2') ?? el).getBoundingClientRect()
+      return { ch, rest: head.top - box.top, h: box.height }
+    })
+    const shown: number[] = []
+    this.copies.forEach((el, i) => {
+      const g = geo[i]
+      let inA = 0
+      let outA = 0
+      let cap = 0
+      if (g) {
+        // the copy is sticky inside its chapter: where would the headline sit without our nudge?
+        const y = Math.min(Math.max(g.ch.top, 0), g.ch.bottom - g.h) + g.rest
+        // scroll left before the headline meets the bar (counting the time it stays pinned)
+        const toBar = g.rest - barBottom + (g.ch.bottom - g.h)
+        inA = i === 0 ? 1 : smoothstep(0, fIn, vh - y)
+        outA = i === last ? 1 : smoothstep(4, 4 + fOut, toBar)
+        cap = i === last ? 1 : smoothstep(0, fOut * 0.45, toBar)
+        if (i === 0) outA = Math.min(outA, 1 - smoothstep(0.38, 0.6, p))
+      }
+      const target = Math.min(inA, outA)
+      shown[i] = Math.min(target, cap)
+      if (this.sda) {
+        // CSS draws the fade; keep words that are fully faded out of reach of clicks and focus
+        const vis = target > 0 || cap > 0.02 ? 'visible' : 'hidden'
+        if (el.style.visibility !== vis) el.style.visibility = vis
+        return
+      }
+      const prev = this.shownA[i] ?? target
+      const a = Math.min(cap, prev + (target - prev) * k)
+      this.shownA[i] = a
+      const lift = reducedMotion.matches ? 0 : (1 - inA) * 28 - (1 - outA) * 28
       const q = Math.round(a * 1000) / 1000
-      if (el.dataset.a !== String(q)) {
-        el.dataset.a = String(q)
+      const key = `${q}|${lift.toFixed(1)}`
+      if (el.dataset.a !== key) {
+        el.dataset.a = key
         el.style.opacity = String(q)
-        el.style.transform = q < 1 ? `translate3d(0, ${lift.toFixed(1)}px, 0)` : ''
+        el.style.transform = Math.abs(lift) > 0.05 ? `translate3d(0, ${lift.toFixed(1)}px, 0)` : ''
         el.style.visibility = q <= 0 ? 'hidden' : 'visible'
       }
     })
+    this.boxFor(shown)
+  }
+
+  /** Measure the box around the most visible chapter's words; on phones, size its dark scrim to fit them. */
+  private boxFor(shown: number[]) {
+    const b = this.textBox
+    let best = -1
+    shown.forEach((a, i) => {
+      if (a > 0.01 && (best < 0 || a > shown[best])) best = i
+    })
+    if (best < 0) {
+      b.a = 0
+      return
+    }
+    const el = this.copies[best]
+    let x0 = Infinity
+    let y0 = Infinity
+    let x1 = -Infinity
+    let y1 = -Infinity
+    for (const c of el.children) {
+      const r = c.getBoundingClientRect()
+      if (r.width < 1 || r.height < 1) continue
+      x0 = Math.min(x0, r.left)
+      y0 = Math.min(y0, r.top)
+      x1 = Math.max(x1, r.right)
+      y1 = Math.max(y1, r.bottom)
+    }
+    if (x1 < x0) {
+      b.a = 0
+      return
+    }
+    b.x0 = x0
+    b.y0 = y0
+    b.x1 = x1
+    b.y1 = y1
+    b.a = shown[best]
+    // the phone scrim reaches just past the last line, however long the words run
+    const scrim = `${Math.round((y1 - el.getBoundingClientRect().top + 90) / 8) * 8}px`
+    if (el.style.getPropertyValue('--scrim') !== scrim) el.style.setProperty('--scrim', scrim)
   }
 }
 
@@ -221,8 +368,8 @@ export function buildShots(real: Dataset, mr: Moments, sim: Dataset | null, ms: 
   return [
     // 0 · hero: the night side of the planet, aircraft drifting
     [
-      { at: 0.25, rig: R(11, 62, 2.6, 0, 0, 0, 0.43), m: { dist: 2.7, sy: 0.3 }, view: { ...air, rt: start, labels: 0 }, drift: 1, sway: 1 },
-      { at: 0.5, rig: R(13, 62, 2.3, 0, 0, 0, 0.4), m: { dist: 2.5, sy: 0.28 }, view: { ...air, rt: start }, drift: 1, sway: 1 },
+      { at: 0.25, rig: R(8, 62, 1.6, 0, 0, 0, 0.53), m: { dist: 1.75, sy: 0.17 }, view: { ...air, rt: start, labels: 0 }, drift: 1, sway: 1 },
+      { at: 0.5, rig: R(10, 62, 1.48, 0, 0, 0, 0.5), m: { dist: 1.65, sy: 0.16 }, view: { ...air, rt: start }, drift: 1, sway: 1 },
     ],
     // 1 · every airliner grades its own GPS
     [
@@ -252,13 +399,15 @@ export function buildShots(real: Dataset, mr: Moments, sim: Dataset | null, ms: 
     ],
     // 6 · ships can confirm it (simulation)
     [
-      { at: 0.25, rig: R(sla - 0.5, slo + 0.15, 0.34, 28, 10, 0.16, 0.04), m: { dist: 0.36, sx: 0, sy: 0.2 }, view: { ...air, ships: 1, sim: 1, rt: end - 10 * MIN, st: sStart, cols: 1, fShips: 1, labels: 1, hud: 1 } },
-      { at: 0.75, rig: R(sla - 0.45, slo, 0.28, 32, -8, 0.16, 0.04), m: { dist: 0.3, sx: 0, sy: 0.2 }, view: { ...air, ships: 1, sim: 1, rt: peak, st: sEnd, cols: 1, fShips: 1, shipArcs: 1, labels: 1, hud: 1 } },
+      { at: 0.15, rig: R(sla - 0.5, slo + 0.15, 0.34, 28, 10, 0.16, 0.04), m: { dist: 0.36, sx: 0, sy: 0.2 }, view: { ...air, ships: 1, sim: 1, rt: end - 10 * MIN, st: sStart, cols: 1, fShips: 1, labels: 1, hud: 1 } },
+      { at: 0.42, rig: R(sla - 0.4, slo + 0.05, 0.24, 32, 0, 0.16, 0.04), m: { dist: 0.26, sx: 0, sy: 0.2 }, view: { ...air, ships: 1, sim: 1, rt: peak, st: (sStart + sEnd) / 2, cols: 1, fShips: 1, labels: 1, hud: 1 } },
+      { at: 0.7, rig: R(sla - 0.1, slo, 0.065, 46, -8, 0.16, 0.05), m: { dist: 0.07, sx: 0, sy: 0.2 }, view: { ...air, air: 0.7, ships: 1, sim: 1, rt: peak, st: sEnd, cols: 0.3, fShips: 1, shipArcs: 1, labels: 1, hud: 1 } },
     ],
     // 7 · fewer, better alerts
     [
-      { at: 0.2, rig: R(24.2, 58.6, 1.55, 30, -10, -0.2, 0.02), m: { dist: 1.7, sx: 0, sy: 0.22 }, view: { air: 0.35, trail: 0.4, sim: 0, rt: peak, st: sEnd, cols: 1, labels: 0.6, tally: 0 } },
-      { at: 0.75, rig: R(24, 59.6, 1.35, 38, 6, -0.2, 0.02), m: { dist: 1.5, sx: 0, sy: 0.22 }, view: { air: 0.35, trail: 0.4, sim: 0, rt: peak, st: sEnd, cols: 1, labels: 0.6, tally: 1 } },
+      { at: 0.12, rig: R(24.2, 59, 1.5, 30, -10, -0.2, 0.02), m: { dist: 1.6, sx: 0, sy: 0.24 }, view: { air: 0.35, trail: 0.4, sim: 0, rt: peak, st: sEnd, cols: 1, labels: 0.6, tally: 0 } },
+      { at: 0.55, rig: R(25.2, 57.2, 0.62, 44, 4, -0.18, 0.04), m: { dist: 0.45, sx: 0, sy: 0.17 }, view: { air: 0.3, trail: 0.3, sim: 0, rt: peak, st: sEnd, cols: 1, labels: 0.7, tally: 1 } },
+      { at: 0.8, rig: R(25.2, 57.6, 0.58, 46, 10, -0.18, 0.04), m: { dist: 0.42, sx: 0, sy: 0.17 }, view: { air: 0.3, trail: 0.3, sim: 0, rt: peak, st: sEnd, cols: 1, labels: 0.7, tally: 1 } },
     ],
     // 8 · explore
     [

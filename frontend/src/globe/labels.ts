@@ -38,6 +38,15 @@ interface Label {
 
 const RANK: Record<Kind, number> = { sea: 0, country: 1, city: 2 }
 
+/** Screen zones the labels stay out of: weights for halves of the screen, and the words' own box. */
+export interface Avoid {
+  left: number
+  right: number
+  top: number
+  bottom: number
+  box?: { x0: number; y0: number; x1: number; y1: number; a: number }
+}
+
 export class Labels {
   private readonly items: Label[] = []
   private readonly p = new Vector3()
@@ -62,7 +71,7 @@ export class Labels {
    * `alpha` is the layer's opacity; `dist` the camera's distance from the ground; `avoid` keeps
    * labels out from under the story copy (weights for the left half, the right half, the top half).
    */
-  update(cam: PerspectiveCamera, w: number, h: number, alpha: number, dist: number, avoid = { left: 0, right: 0, top: 0, bottom: 0 }) {
+  update(cam: PerspectiveCamera, w: number, h: number, alpha: number, dist: number, avoid: Avoid = { left: 0, right: 0, top: 0, bottom: 0 }) {
     const country = alpha * smoothstep(3.2, 2.2, dist) * smoothstep(0.08, 0.2, dist)
     const sea = alpha * smoothstep(2.6, 1.6, dist) * smoothstep(0.06, 0.14, dist)
     const city = alpha * smoothstep(1.1, 0.6, dist)
@@ -86,6 +95,12 @@ export class Labels {
         a *= 1 - avoid.left * (1 - smoothstep(w * 0.47, w * 0.53, x0))
         a *= 1 - avoid.right * (1 - smoothstep(w * 0.5, w * 0.44, x1))
         a *= 1 - avoid.top * (1 - smoothstep(h * 0.44, h * 0.54, y))
+        // never under the words themselves, wherever they are
+        const bx = avoid.box
+        if (bx && bx.a > 0.01) {
+          const away = Math.max(bx.x0 - x1, x0 - bx.x1, bx.y0 - (y + it.h / 2), y - it.h / 2 - bx.y1)
+          a *= 1 - bx.a * (1 - smoothstep(4, 20, away))
+        }
         // and clear of the time readout along the bottom edge
         a *= 1 - avoid.bottom * smoothstep(h - 84, h - 60, y)
         // a label that would sit on one already placed waits its turn

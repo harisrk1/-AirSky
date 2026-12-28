@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
+    <style>
+      html,
+      body {
+        background: #000;
+      }
+    </style>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>AIRSKY in 3D: the night GPS failed over the Gulf</title>
     <meta name="description" content="A 3D story built from real public aircraft data: how GPS jamming and spoofing over the Gulf of Oman showed up in the signals airliners broadcast, and how AIRSKY detects it." />
@@ -96,8 +102,8 @@
       <section class="chapter" data-chapter>
         <div class="copy copy--right">
           <h2>Fewer, better&nbsp;alerts.</h2>
-          <p class="lede">Every rule was tuned against a full real day of data. The jamming detector went from <strong>417 incidents to 25</strong>, and spoofing indications from <strong>403 to 79</strong>, because one aircraft crossing four cells now counts once, and a hot day’s normal GPS altitude offset no longer looks like an attack.</p>
-          <p class="aside aside--prose">On this night, aircraft flagged <span data-fact="flagged-cells">304</span> cells as the interference came and went. AIRSKY reported <span data-fact="episodes">18</span> incidents. Every change to the rules, and why, is written down in the case study.</p>
+          <p class="lede">On this night, aircraft flagged <strong><span data-fact="flagged-cells">304</span> cells</strong> as the interference came and went. AIRSKY joined them into <strong><span data-fact="episodes">18</span> incidents</strong>, one per event, so an analyst reads a list, not a flood.</p>
+          <p class="aside aside--prose">Every rule was tuned against a full real day of data: jamming alerts went from 417 to 25 and spoofing indications from 403 to 79, because one aircraft crossing four cells now counts once, and a hot day’s normal GPS altitude offset no longer looks like an attack. Every change, and why, is in the case study.</p>
         </div>
       </section>
 
