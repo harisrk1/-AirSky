@@ -34,6 +34,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
+import game_rounds  # noqa: E402
 import h3  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -348,6 +349,16 @@ def export(name: str, e: Engine, out: Path) -> None:
     _write(d / "meta.json", meta)
     sizes["incidents"] += _write(d / "incidents.json", inc)
     sizes["globe"] += _write(d / "globe.json", _globe(name, e, first, last, air, sea, jam, inc["incidents"]))
+    if name != "sim":
+        # "Spot the spoof" rounds from this real day (frontend/play)
+        day = datetime.fromtimestamp(lo, UTC)
+        flat_jam = {int(t): v for ch in jam.values() for t, v in ch.items()}
+        game = game_rounds.build(e, inc["incidents"], flat_jam, f"{day:%Y-%m-%d}",
+                                 f"{day.day} {day:%b %Y}")
+        for r in game["rounds"]:
+            if r["kind"] == "zone":
+                r["area"] = _area(r["title"])
+        sizes["game"] += _write(d / "game.json", game)
     details = {}
     for i in inc["incidents"]:
         det = get(f"/api/incidents/{i['id']}")

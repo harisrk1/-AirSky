@@ -101,6 +101,13 @@ export default function TopBar({ status, offline, cursor, live, onHelp }: Props)
           >
             3D story
           </a>
+          <a
+            href={DEMO ? `${import.meta.env.BASE_URL}play/` : 'https://harisrk1.github.io/-AirSky/play/'}
+            title="Spot the spoof: a daily game from the newest real day"
+            className="hidden rounded px-2 py-1 uppercase tracking-wider text-slate-400 hover:text-slate-200 xl:block"
+          >
+            Play
+          </a>
           {onHelp && (
             <button
               onClick={onHelp}

@@ -44,8 +44,11 @@ export interface Avoid {
   right: number
   top: number
   bottom: number
-  box?: { x0: number; y0: number; x1: number; y1: number; a: number }
+  box?: Box
+  /** more screen boxes to keep names out of (the game's score line, say) */
+  more?: Box[]
 }
+type Box = { x0: number; y0: number; x1: number; y1: number; a: number }
 
 export class Labels {
   private readonly items: Label[] = []
@@ -96,8 +99,8 @@ export class Labels {
         a *= 1 - avoid.right * (1 - smoothstep(w * 0.5, w * 0.44, x1))
         a *= 1 - avoid.top * (1 - smoothstep(h * 0.44, h * 0.54, y))
         // never under the words themselves, wherever they are
-        const bx = avoid.box
-        if (bx && bx.a > 0.01) {
+        for (const bx of avoid.more ? [avoid.box, ...avoid.more] : [avoid.box]) {
+          if (!bx || bx.a <= 0.01) continue
           const away = Math.max(bx.x0 - x1, x0 - bx.x1, bx.y0 - (y + it.h / 2), y - it.h / 2 - bx.y1)
           a *= 1 - bx.a * (1 - smoothstep(4, 20, away))
         }

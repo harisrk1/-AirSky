@@ -22,10 +22,11 @@ export default defineConfig({
     // MapLibre + deck.gl are big; keep them in their own long-cacheable chunks.
     chunkSizeWarningLimit: 1300,
     rolldownOptions: {
-      // two pages: the 2D map app, and the 3D story at /3d/
+      // three pages: the 2D map app, the 3D story at /3d/ and the game at /play/
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         globe: fileURLToPath(new URL('./3d/index.html', import.meta.url)),
+        play: fileURLToPath(new URL('./play/index.html', import.meta.url)),
       },
       output: {
         advancedChunks: {

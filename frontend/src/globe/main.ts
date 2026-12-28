@@ -146,6 +146,7 @@ async function boot() {
   // explored, so the story never waits for it; if it is not there, its button goes away.
   const latestBtn = $<HTMLButtonElement>('.seg [data-ds="latest"]')
   let latestAsked = false
+  const wantLatest = location.hash === '#latest'
   const loadLatest = () => {
     if (latestAsked) return
     latestAsked = true
@@ -158,6 +159,8 @@ async function boot() {
         latestBtn.textContent = yesterday ? 'Yesterday' : pktDay(ds.start)
         latestBtn.title = `Real data from ${pktDay(ds.start)} ${day.getUTCFullYear()}, ${pktTime(ds.start)} to ${pktTime(ds.end)} PKT: the newest day published, refreshed daily.`
         latestBtn.disabled = false
+        // the game's "explore that day" link lands here with #latest
+        if (wantLatest) latestBtn.click()
       })
       .catch((e) => {
         console.warn('latest day not available', e)
@@ -289,7 +292,7 @@ async function boot() {
     }
   })
   window.addEventListener('hashchange', () => (location.hash === '#explore' ? enter() : leave()))
-  if (location.hash === '#explore') enter()
+  if (location.hash === '#explore' || wantLatest) enter()
 
   const onResize = () => {
     world.resize()

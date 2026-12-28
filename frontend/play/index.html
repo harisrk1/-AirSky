@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <style>
+      html,
+      body {
+        background: #000;
+      }
+    </style>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Spot the spoof: a daily game from real flight data | AIRSKY</title>
+    <meta name="description" content="Five rounds a day from yesterday's real flights over the Gulf and the Arabian Sea. Find the aircraft reporting a false position, and find where GPS is failing. Built on AIRSKY's own detectors." />
+    <meta property="og:title" content="Spot the spoof: can you find GPS spoofing in real flight data?" />
+    <meta property="og:description" content="Five rounds a day from yesterday's real flights over the Gulf. Free, in your browser, about two minutes." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://harisrk1.github.io/-AirSky/play/" />
+    <meta property="og:image" content="https://harisrk1.github.io/-AirSky/og-play.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Four flight paths over the Gulf on a night-side globe, one of them leaping hundreds of kilometres in seconds, under the words: Spot the spoof. Real flights. One aircraft's GPS is being fooled. Find it." />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body class="play">
+    <canvas id="globe" aria-hidden="true"></canvas>
+    <div id="places" class="places" aria-hidden="true"></div>
+    <div id="marks" class="marks" aria-hidden="true"></div>
+
+    <header class="bar">
+      <a class="bar__mark" href="../3d/" aria-label="AIRSKY, the 3D story">AIRSKY</a>
+      <nav class="bar__nav" aria-label="Site">
+        <a href="../3d/">3D story</a>
+        <a href="../">2D map</a>
+        <a href="https://github.com/harisrk1/-AirSky" rel="noopener">Code</a>
+      </nav>
+    </header>
+
+    <main id="game">
+      <section class="intro" data-screen="intro">
+        <p class="eyebrow">A daily game from AIRSKY</p>
+        <h1>Spot the spoof.</h1>
+        <p class="lede">Five rounds from <span data-dayword>yesterday’s</span> real flights over the Gulf and the Arabian Sea. Find the aircraft whose GPS is being fooled. Then find <strong>where GPS is failing.</strong></p>
+        <div class="cta">
+          <button class="pill" type="button" data-start disabled>Loading today’s rounds…</button>
+          <button class="more" type="button" data-practice hidden>Practice round<svg viewBox="0 0 8 14" width="7" height="12" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <p class="intro__done" hidden></p>
+        <p class="fine">About two minutes. Every round is real <a href="https://adsb.lol" rel="noopener">adsb.lol</a> data (ODbL), answered by AIRSKY’s own detectors. Data from <span data-daylabel>the newest published day</span>.</p>
+      </section>
+
+      <div class="hudtop" hidden>
+        <span class="hudtop__round"></span>
+        <span class="hudtop__score"></span>
+      </div>
+
+      <section class="card" data-screen="round" hidden aria-labelledby="q">
+        <div class="card__ask">
+          <p class="card__kicker"></p>
+          <h2 class="card__q" id="q" tabindex="-1"></h2>
+          <p class="card__hint"></p>
+          <div class="choices" role="group" aria-label="Your answer"></div>
+          <div class="card__row">
+            <button class="ghost" type="button" data-replay hidden>
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5V5h2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Replay
+            </button>
+            <span class="clock" aria-hidden="true"></span>
+            <button class="pill pill--small" type="button" data-lock hidden disabled>Lock in</button>
+          </div>
+        </div>
+        <div class="card__answer" hidden>
+          <p class="verdict" role="status"></p>
+          <p class="why"></p>
+          <ul class="notes"></ul>
+          <div class="card__row">
+            <a class="more more--small" data-incident href="../" rel="noopener">See it on the map<svg viewBox="0 0 8 14" width="7" height="12" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+            <button class="pill pill--small" type="button" data-next>Next round</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="result" data-screen="result" hidden aria-labelledby="total">
+        <p class="eyebrow result__day"></p>
+        <h2 class="result__total" id="total"><span data-total>0</span><small> / <span data-max>5,000</span></small></h2>
+        <p class="result__rank"></p>
+        <ol class="squares" aria-label="Your rounds"></ol>
+        <div class="cta">
+          <button class="pill" type="button" data-share>Share your score</button>
+          <button class="more" type="button" data-practice>Practice round<svg viewBox="0 0 8 14" width="7" height="12" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <p class="result__copied" role="status"></p>
+        <p class="fine">New rounds every morning, from the newest day adsb.lol has published. <a data-globeday href="../3d/#latest">Explore that day on the globe</a> or <a data-mapday href="../?data=latest">open it on the map</a>.</p>
+      </section>
+    </main>
+
+    <div class="nogl" hidden>
+      <p>This game needs WebGL, which this browser has turned off. The <a href="../">2D map</a> shows the same real data.</p>
+    </div>
+    <p class="credit">Aircraft: <a href="https://adsb.lol" rel="noopener">adsb.lol</a> (ODbL) · Land: Natural Earth · Times in PKT · Not for navigation</p>
+    <script type="module" src="/src/play/main.ts"></script>
+  </body>
+</html>

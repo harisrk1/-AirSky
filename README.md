@@ -15,11 +15,13 @@ Its signature feature: interference that is **confirmed by both air and sea at o
 ![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
 ![MapLibre](https://img.shields.io/badge/MapLibre-deck.gl-0B1220)
 [![CI](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml/badge.svg)](https://github.com/harisrk1/-AirSky/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-51%20backend%20%C2%B7%2034%20frontend-2dd4bf)
+![Tests](https://img.shields.io/badge/tests-53%20backend%20%C2%B7%2041%20frontend-2dd4bf)
 
 ### ▶ [Open the live demo](https://harisrk1.github.io/-AirSky/) — no install, runs in your browser
 
 ### ▶ [See the story in 3D](https://harisrk1.github.io/-AirSky/3d/) — the night GPS failed over the Gulf, on a globe you can scroll through and then explore
+
+### ▶ [Play Spot the spoof](https://harisrk1.github.io/-AirSky/play/) — five rounds a day from yesterday's real flights: find the false position, then find where GPS is failing
 
 ![AIRSKY — an interference event confirmed by both aircraft and ships](docs/screenshots/hero-mock.jpg)
 <sub>Mock mode: a GPS-interference event over the Gulf of Oman, seen by aircraft (GPS quality collapses) and by ships (13–17 vessels “teleported” to one false spot inland) at the same time.</sub>
@@ -137,6 +139,15 @@ simulated air-and-sea confirmation, then hands you the globe to turn, zoom, play
 in its copy is filled from the exported data, and the simulated chapter is labelled on screen. It needs
 WebGL; without it the story still reads in full. With *reduce motion* switched on, the camera cuts
 between chapters instead of flying.
+
+**[harisrk1.github.io/-AirSky/play](https://harisrk1.github.io/-AirSky/play/)** is *Spot the spoof*, a daily
+game on the same globe. Each morning's build picks five rounds from the newest real day
+([`scripts/game_rounds.py`](scripts/game_rounds.py)): three where four real flight paths play back and one
+of them reports an impossible jump (the other three are real neighbours, chosen to include a coverage gap
+and a hard turn, which look odd but are not spoofing), and two where every aircraft in the area is shown
+at one moment and you tap where GPS is failing. The answers are AIRSKY's own detector results, and each
+reveal explains why, with a link to that incident on the map. Scores are kept only in your browser; the
+share button copies a spoiler-free line of squares.
 
 ### Option 1 — Docker (one command)
 
@@ -302,10 +313,13 @@ airsky/
 │   └── globe/                  the 3D story (three.js, no framework): earth, layers (aircraft,
 │                               ships, interference columns, coverage tiles, arcs), camera,
 │                               story chapters, explore mode
+│   └── play/                   Spot the spoof: rounds, scoring, flight-path ribbons, hex cells
 ├── frontend/3d/index.html      the 3D story page (a second Vite entry)
+├── frontend/play/index.html    the game page (a third Vite entry)
 ├── scripts/                    download_history.py, seed_mock.py, build_static_data.py, dev.sh,
 │                               export_demo.py (static demo + globe.json), build_latest.py
-│                               (the daily latest real day), build_globe_land.py
+│                               (the daily latest real day), game_rounds.py (the game's
+│                               daily rounds), build_globe_land.py
 ├── data/                       local data (git-ignored) + committed samples/
 ├── docs/                       DEPLOY.md, screenshots
 ├── Dockerfile, docker-compose.yml, Makefile, .env.example
@@ -334,7 +348,7 @@ Interactive docs at **http://localhost:8000/docs**. Times are epoch milliseconds
 ## Testing
 
 ```bash
-make test        # 51 backend tests (pytest, ~25 s) + 34 frontend tests (vitest)
+make test        # 53 backend tests (pytest, ~30 s) + 41 frontend tests (vitest)
 make lint        # ruff + mypy (backend) · oxlint + strict TypeScript (frontend)
 ```
 
