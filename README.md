@@ -149,6 +149,12 @@ at one moment and you tap where GPS is failing. The answers are AIRSKY's own det
 reveal explains why, with a link to that incident on the map. Scores are kept only in your browser; the
 share button copies a spoiler-free line of squares.
 
+**Support link.** The game's score screen, the end of the 3D story and the map's About page can show a quiet
+"support the project" link. It stays hidden until an address is set: either in
+[`frontend/src/support.ts`](frontend/src/support.ts), or without touching code as a repository variable named
+`SUPPORT_URL` (Settings → Secrets and variables → Actions → Variables), which the next deploy picks up. Any
+https page works (Patreon, GitHub Sponsors, Buy Me a Coffee, Ko-fi).
+
 ### Option 1 — Docker (one command)
 
 ```bash

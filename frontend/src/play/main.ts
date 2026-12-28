@@ -15,6 +15,7 @@ import {
   shareText, spoofPoints, thousands, trackAt, zonePoints,
 } from './game'
 import { Cells, Field, NORMAL, Path, Stage } from './layers'
+import { wireSupport } from '../support'
 
 /**
  * Spot the spoof: five rounds on the globe, from a real day. The camera flies to each round; a spoof
@@ -96,6 +97,7 @@ function dayWord(day: string): string {
 }
 
 async function boot() {
+  wireSupport()
   const canvas = $<HTMLCanvasElement>('#globe')
   if (!hasWebGL()) {
     canvas.hidden = true
@@ -285,6 +287,7 @@ async function boot() {
       rounds = daily.file.daily.map((i) => ({ ...daily.file.rounds[i], src: daily.src }) as Played)
       if (done) {
         points = done.points
+        show(intro, false)
         showResult()
         return
       }

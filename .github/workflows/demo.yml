@@ -51,6 +51,9 @@ jobs:
           pip install -e backend
           cd frontend && npm ci
       - name: Build the demo site
+        env:
+          # the "Support the project" links: set a repository variable named SUPPORT_URL to switch them on
+          VITE_SUPPORT_URL: ${{ vars.SUPPORT_URL }}
         run: |
           cd frontend && npm run build:demo
           python ../scripts/export_demo.py --out dist-demo/demo

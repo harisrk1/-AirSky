@@ -463,6 +463,25 @@ h2 {
   }
 }
 
+/* the quiet "support the project" line under the calls to action (hidden until an address is set) */
+.support {
+  margin: 1.5rem auto 0;
+  max-width: 34rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--dim);
+  text-wrap: pretty;
+}
+.support a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-underline-offset: 0.2em;
+}
+.support a:hover {
+  text-decoration-color: currentColor;
+}
+
 .cta {
   margin-top: 2.25rem;
   display: flex;

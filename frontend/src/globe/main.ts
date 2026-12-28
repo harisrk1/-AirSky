@@ -10,6 +10,7 @@ import { dip, Explore } from './explore'
 import { duration, pktDay, pktTime, thousands, withArticle } from './format'
 import { buildShots, emptyView, Story } from './story'
 import { type View, World } from './world'
+import { wireSupport } from '../support'
 
 const BASE = import.meta.env.BASE_URL
 const root = document.documentElement
@@ -66,6 +67,7 @@ function mixView(a: View, b: View, t: number, out: View) {
 }
 
 async function boot() {
+  wireSupport()
   root.classList.add('js')
   const canvas = $<HTMLCanvasElement>('#globe')
   if (!hasWebGL()) {

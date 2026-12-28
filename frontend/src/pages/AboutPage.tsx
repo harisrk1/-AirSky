@@ -2,11 +2,13 @@ import { Link } from 'react-router-dom'
 import { useStatus } from '../hooks/useStatus'
 import { INCIDENT_COLOR, INCIDENT_ICON, INCIDENT_LABEL } from '../lib/theme'
 import type { IncidentType } from '../api/types'
+import { supportUrl } from '../support'
 
 /** About / How it works: ADS-B, AIS, jamming vs spoofing, how each detector works, and the data's limits. */
 export default function AboutPage() {
   const { config: c } = useStatus(60000)
   const n = (k: string, d: number | string) => (c?.[k] as number | string | undefined) ?? d
+  const support = supportUrl()
 
   const detectors: { type: IncidentType; how: string }[] = [
     {
@@ -125,6 +127,19 @@ export default function AboutPage() {
             owners asked not to be displayed (LADD / PIA). It has no features for targeting or for tracking individuals.
           </p>
         </section>
+
+        {support && (
+          <section>
+            <h2 className="label mb-2">Support</h2>
+            <p className="text-[14px] text-slate-300">
+              AIRSKY is free, independent and has no ads. If it is useful to you,{' '}
+              <a className="text-sky hover:underline" href={support} target="_blank" rel="noopener">
+                you can support the project
+              </a>
+              .
+            </p>
+          </section>
+        )}
 
         <footer className="border-t border-ink-700 pt-5 text-[12.5px] text-slate-400">
           <h2 className="label mb-2">Data sources &amp; attribution</h2>
