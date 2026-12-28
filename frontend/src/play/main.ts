@@ -142,6 +142,7 @@ async function boot() {
   let flyFrom = cloneRig(introRig)
   let flyTo = cloneRig(introRig)
   let flyT = 1
+  let flyDur = FLY_S
   let idle = 0
 
   // the round on screen
@@ -229,13 +230,15 @@ async function boot() {
   root.classList.add('is-ready')
 
   // ---------------------------------------------------------------------------------------- flow
-  const flyToRig = (r: Rig) => {
+  const flyToRig = (r: Rig, dur = FLY_S) => {
+    flyDur = dur
     flyFrom = cloneRig(rig)
     flyTo = cloneRig(r)
     flyT = reduced.matches ? 1 : 0
     if (reduced.matches) {
       rig = cloneRig(r)
-      canvas.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' })
+      // a cut between places dips to dark; a small re-frame on the reveal just happens
+      if (dur === FLY_S) canvas.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' })
     }
   }
 
@@ -263,7 +266,16 @@ async function boot() {
     return (2 * r.dist * Math.tan((fovFor(w / h) / 2) * DEG)) / h
   }
 
-  const freeArea = () => (narrowQ.matches ? { h: 0.4, w: 0.76, y: -0.17 } : { h: 0.56, w: 0.8, y: -0.1 })
+  /** the rig that fits a round into the band between the score line and the top of the card */
+  const fitRig = (r: Round) => {
+    const { w, h } = world.size
+    const top = hud.getBoundingClientRect().bottom + 14
+    const box = card.getBoundingClientRect()
+    const cardTop = card.hidden ? h * 0.62 : box.top - (card.classList.contains('is-on') ? 0 : 14)
+    const bottom = Math.max(top + h * 0.25, cardTop - 22)
+    const free = { h: (bottom - top) / h, w: narrowQ.matches ? 0.76 : 0.8, y: ((top + bottom) / 2 - h / 2) / h }
+    return frame(roundPoints(r), w / h, free)
+  }
 
   const startGame = (m: 'daily' | 'practice') => {
     if (!daily) return
@@ -295,10 +307,6 @@ async function boot() {
     clearRound()
     const r = rounds[idx]
     setPhase('round')
-    const { w, h } = world.size
-    const target = frame(roundPoints(r), w / h, freeArea())
-    flyToRig(target)
-    const px = unitsPerPx(target)
     ask.hidden = false
     answer.hidden = true
     hud.hidden = false
@@ -306,10 +314,6 @@ async function boot() {
     $('.hudtop__score').textContent = `${thousands(points.reduce((a, b) => a + b, 0))} points`
     choices.replaceChildren()
     if (r.kind === 'spoof') {
-      paths = r.tracks.map((t) => {
-        const p = new Path(t, Math.max(px * 2.4, 0.00002))
-        return stage.add(p, p.mesh)
-      })
       now = 0
       playing = false
       $('.card__kicker', card).textContent = `Round ${idx + 1} · Spoofing · ${pkt(r.t0)} PKT`
@@ -328,10 +332,6 @@ async function boot() {
       lockBtn.hidden = true
       choices.hidden = false
     } else {
-      const f = new Field(r.aircraft, [r.centre[0], r.centre[1]], world.renderer.getPixelRatio())
-      field = stage.add(f, f.points)
-      const c = new Cells(r.cells)
-      cells = stage.add(c, c.mesh)
       $('.card__kicker', card).textContent = `Round ${idx + 1} · Interference · ${pkt(r.t)} PKT`
       $('.card__q', card).textContent = 'Where is GPS failing?'
       $('.card__hint', card).innerHTML =
@@ -344,6 +344,22 @@ async function boot() {
     clock.textContent = ''
     show(card, true)
     card.querySelector<HTMLElement>('.card__q')?.focus({ preventScroll: true })
+
+    // now the card has its size: frame the round in the space above it, and draw it at that scale
+    const target = fitRig(r)
+    flyToRig(target)
+    if (r.kind === 'spoof') {
+      const px = unitsPerPx(target)
+      paths = r.tracks.map((t) => {
+        const p = new Path(t, Math.max(px * 2.4, 0.00002))
+        return stage.add(p, p.mesh)
+      })
+    } else {
+      const f = new Field(r.aircraft, [r.centre[0], r.centre[1]], world.renderer.getPixelRatio())
+      field = stage.add(f, f.points)
+      const c = new Cells(r.cells)
+      cells = stage.add(c, c.mesh)
+    }
   }
 
   const choose = (i: number) => {
@@ -415,6 +431,9 @@ async function boot() {
     $<HTMLButtonElement>('[data-next]', card).textContent = idx + 1 < rounds.length ? 'Next round' : 'See your score'
     ask.hidden = true
     answer.hidden = false
+    // the answer card is usually taller than the question: keep everything it talks about in view
+    const refit = fitRig(r)
+    if (Math.abs(refit.dist / flyTo.dist - 1) > 0.04 || Math.abs(refit.sy - flyTo.sy) > 0.02) flyToRig(refit, 1.1)
     answer.classList.remove('is-on')
     requestAnimationFrame(() => answer.classList.add('is-on'))
     $<HTMLButtonElement>('[data-next]', card).focus({ preventScroll: true })
@@ -575,7 +594,7 @@ async function boot() {
 
     // camera: fly, then rest (with a slow drift on the intro and the result)
     if (flyT < 1) {
-      flyT = Math.min(1, flyT + dt / FLY_S)
+      flyT = Math.min(1, flyT + dt / flyDur)
       lerpRig(flyFrom, flyTo, easeInOutCubic(flyT), rig)
     } else if (phaseNow === 'intro' || phaseNow === 'result') {
       idle += reduced.matches ? 0 : dt
@@ -599,14 +618,15 @@ async function boot() {
       clock.textContent = `${pkt(r.t0 + now * 1000)} PKT`
       revealT = phaseNow === 'reveal' ? Math.min(1, revealT + dt / 0.9) : 0
       const rv = smoothstep(0, 1, revealT)
+      const arrived = phaseNow === 'reveal' ? 1 : smoothstep(0.7, 1, flyT)
       chips.length = 0
       r.tracks.forEach((tr, i) => {
         const isAns = i === r.answer
         const col = phaseNow === 'reveal' && isAns ? new Color().copy(NORMAL).lerp(RED, rv) : NORMAL
         const alpha = phaseNow === 'reveal' ? (isAns ? 1 : 1 - 0.6 * rv) : 1
-        paths[i]?.set(now, alpha * smoothstep(0.7, 1, flyT), col)
+        paths[i]?.set(now, alpha * arrived, col)
         const at = trackAt(tr, now)
-        if (at && flyT >= 1) {
+        if (at && (flyT >= 1 || phaseNow === 'reveal')) {
           const [x, y] = place(tags[i], at[0], at[1])
           // the chip takes the first free side of its dot (up-right, up-left, down-right, down-left),
           // and only stacks upwards when all four are taken
